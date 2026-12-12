@@ -113,8 +113,9 @@ CC(C)C
 
 GUI 右侧会显示 SMILES 对应的 2D 结构图。
 
-- 输入框改变时，预览第一个有效 SMILES。
+- 输入框改变时，预览第一条非空 SMILES。
 - 计算或统计后，点击结果表中的某一行，预览会切换到该行对应的分子。
+- 点击非零基团计数，图中高亮该基团最终计入统计的原子。点击列名排序不会改变分子与计数的对应关系。
 - 如果 SMILES 无法解析，预览区会显示 `Invalid SMILES`。
 
 该功能使用 RDKit 生成 2D 图，不需要 OpenBabel 或 ASE。
@@ -125,9 +126,9 @@ GUI 右侧会显示 SMILES 对应的 2D 结构图。
 
 计算选项：
 
-- `Parameters`
-  - `Stepwise`：默认推荐选项。
-  - `Simultaneous`：保留为可选参数类型；当前已知可能在部分分子上产生不可靠结果。
+- `Model`：标准版提供同一 MG 方法的两套拟合参数，不包含机器学习权重。
+  - `MG - Stepwise`：逐步回归，默认选项。
+  - `MG - Simultaneous`：同步回归。
 - `Hydrocarbon check`
   - 勾选时，燃烧焓、热值、比冲等仅在烃类分子上计算。
   - 取消勾选时，会尝试对非烃类分子也计算这些性质，但结果可能没有物理意义。
@@ -142,7 +143,7 @@ GUI 右侧会显示 SMILES 对应的 2D 结构图。
 
 点击 `Count Groups` 统计基团数量。
 
-`Fingerprint` 默认为 `Current`，新任务使用此选项。仅在复现 Groupy 3.0.0 的旧模型输入时，选择 `Legacy (3.0.0)`。切换后需重新点击 `Count Groups`，已有结果不会改变。导出时默认文件名含实际使用的 `current` 或 `legacy`。此选择不影响 `Calculate Properties`，性质计算始终使用新版规则。
+`Fingerprint` 默认为 `Current`，新任务使用此选项。仅在复现 Groupy 3.0.0 的旧模型输入时，选择 `Legacy (3.0.0)`。切换后需重新点击 `Count Groups`，已有结果不会改变。导出时默认文件名含实际使用的 `current` 或 `legacy`。此选择不影响 `Calculate Properties`，内置 MG 模型始终使用新版规则。
 
 统计选项：
 
@@ -154,7 +155,9 @@ GUI 右侧会显示 SMILES 对应的 2D 结构图。
 
 ### 3.6 导出 CSV
 
-计算或统计完成后，点击 `Export CSV` 保存结果。
+批量运行时可以查看进度，点击 `Cancel` 取消。程序会等待当前分子或模型回调结束，保留上一批完整结果。关闭窗口也会等待当前任务安全退出。
+
+计算或统计完成后，点击 `Export CSV` 按原输入顺序保存结果。表格排序只影响显示。点击 `Export Errors` 单独导出失败行，包含从 0 开始的 `sample_id`、原输入和错误原因。单个性质缺参时查看 `note`，不算整行失败。
 
 CSV 文件可用 Excel、WPS、LibreOffice 或 Python/pandas 打开。
 
@@ -182,6 +185,9 @@ python -m pip install -e ".[gui]"
 ```powershell
 Groupy --help
 Groupy count --help
+Groupy models
+Groupy predict --model mg-simultaneous --smiles CCO
+Groupy predict --input SMILES.txt --output predictions.csv
 Groupy calculate --help
 Groupy convert --help
 ```
@@ -210,10 +216,12 @@ Groupy count --smiles C1CCCC1 --output count.csv
 Groupy count --smiles C1CCCC1 --include-zero --output count_full.csv
 ```
 
-要为旧模型导出只包含 424 个特征的矩阵：
+默认统计会保留无效行，并写入 `error`，错误行的基团值为空，不能补零。导入时请检查空行和缺失单元格，它们同样占用样本位置。`Groupy count --strict` 要求分子连通且一阶基团分配完整，遇到错误将终止，不写出结果文件。
+
+要为旧模型导出只包含 424 个特征的矩阵，可先严格检查输入：
 
 ```powershell
-Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+Groupy count --input SMILES.txt --fingerprint-version legacy --strict --include-zero --no-smiles --output counts_legacy.csv
 ```
 
 新版可省略 `--fingerprint-version` 或指定 `current`。GUI 中勾选 `Show zero groups` 并取消 `Include SMILES` 可导出同样的列。请一并记录模型使用的规则版本、Groupy 和 RDKit 版本，不能只依据列数选择指纹。
@@ -292,6 +300,17 @@ Groupy 可以作为 Python 包使用。
 
 ### 5.1 单分子计算
 
+`Groupy predict`、GUI 性质计算及下列新接口在结果中记录 `sample_id`（从 0 开始的输入位置）、`model_id`、`model_version` 和 `fingerprint_version`。未指定模型时默认使用 `mg-stepwise`。需要原有列格式时继续使用 `Groupy calculate` 或 `calculate_smiles`。
+
+```python
+from groupy.api import list_models, predict_smiles
+
+print(list_models())
+print(predict_smiles("CCO", model="mg-simultaneous"))
+```
+
+自有模型的注册及批量预测见[预测模型接入](PREDICTION_MODELS.md)。
+
 ```python
 from groupy.api import calculate_smiles, count_smiles
 
@@ -314,7 +333,9 @@ current = Counter().get_group_fingerprint("CC(=O)O", strict=True)
 legacy = Counter(fingerprint_version="legacy").get_group_fingerprint("CC(=O)O")
 ```
 
-`count_smiles`、`count_many_smiles` 也接受 `fingerprint_version="legacy"`。两个版本均可对 `get_group_fingerprint` 使用 `strict=True` 拒绝无效输入和未分配原子。旧版保留旧计数行为，包括已知的匹配错误，详见[核对记录](GC_AUDIT.md)。
+`get_group_fingerprint` 在 Current 下默认严格检查，遇到无效、多组分或未完整分配的输入会抛出异常；Legacy 默认宽松。显式指定 `strict=False` 可复现旧的失败回退行为，包括全零向量。低层 `count_a_mol` 保留宽松默认值。
+
+`count_smiles`、`count_many_smiles` 也接受 `fingerprint_version="legacy"`。默认保留失败记录；使用 `strict=True, continue_on_error=False` 可以在首次失败时抛出异常。旧版保留已知匹配错误，详见[核对记录](GC_AUDIT.md)。
 
 ### 5.2 批量计算
 

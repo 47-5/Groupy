@@ -113,8 +113,9 @@ After import, the SMILES values are inserted into the editor.
 
 The right-hand preview panel shows the 2D structure for a SMILES string.
 
-- While editing input, it previews the first valid SMILES.
+- While editing input, it previews the first nonempty SMILES.
 - After calculation or group counting, selecting a table row updates the preview to that molecule.
+- Select a nonzero group count to highlight the atoms accepted for that group. Column sorting preserves the link to the molecule.
 - If a SMILES string cannot be parsed, the preview shows `Invalid SMILES`.
 
 This feature uses RDKit only. It does not require OpenBabel or ASE.
@@ -125,9 +126,9 @@ Click `Calculate Properties` to calculate properties. Results appear in the tabl
 
 Calculation options:
 
-- `Parameters`
-  - `Stepwise`: recommended default.
-  - `Simultaneous`: available for compatibility, but may be unreliable for some molecules.
+- `Model`: the standard build provides two MG fits, not trained ML weights.
+  - `MG - Stepwise`: stepwise regression (default).
+  - `MG - Simultaneous`: simultaneous regression.
 - `Hydrocarbon check`
   - Enabled: combustion-related properties are calculated only for hydrocarbons.
   - Disabled: Groupy attempts to calculate those properties for non-hydrocarbons too, but the results may not be physically meaningful.
@@ -145,7 +146,7 @@ Click `Count Groups` to count group-contribution groups.
 `Fingerprint` defaults to `Current`. Select `Legacy (3.0.0)` only to reproduce
 old model inputs. Click `Count Groups` again after changing versions. Existing
 results retain their original export name, including `current` or `legacy`.
-`Calculate Properties` always uses current rules.
+Built-in MG models always use current rules, regardless of the count setting.
 
 Counting options:
 
@@ -157,7 +158,9 @@ Counting options:
 
 ### 3.6 Export CSV
 
-After calculation or group counting, click `Export CSV` to save the current table.
+During a batch, check the progress bar or click `Cancel` to retain the previous complete results. Cancelling or closing waits for the active molecule or model callback to finish.
+
+Click `Export CSV` to save results in input order. Sorting changes only the view. `Export Errors` saves the zero-based `sample_id`, original input and error for failed rows. A missing coefficient for one property appears in `note`, not as a failed row.
 
 The exported CSV can be opened with Excel, WPS, LibreOffice, or Python/pandas.
 
@@ -185,6 +188,9 @@ After installation, the `Groupy` command is available.
 ```powershell
 Groupy --help
 Groupy count --help
+Groupy models
+Groupy predict --model mg-simultaneous --smiles CCO
+Groupy predict --input SMILES.txt --output predictions.csv
 Groupy calculate --help
 Groupy convert --help
 ```
@@ -213,10 +219,12 @@ Include zero-count groups:
 Groupy count --smiles C1CCCC1 --include-zero --output count_full.csv
 ```
 
-Export only the 424 features for a Groupy 3.0.0 model:
+By default rejected rows have an `error` and empty counts. Do not fill them with zeros. Blank rows and missing cells retain their positions in count and predict imports. Use `Groupy count --strict` to require one connected molecule with complete first-order coverage and stop before export on any failure.
+
+Check the inputs and export only the 424 features for a Groupy 3.0.0 model:
 
 ```powershell
-Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+Groupy count --input SMILES.txt --fingerprint-version legacy --strict --include-zero --no-smiles --output counts_legacy.csv
 ```
 
 Omit the version or use `current` for new work. In the GUI, check `Show zero groups`
@@ -298,6 +306,18 @@ Groupy can be used as a Python library.
 
 ### 5.1 Single-Molecule Calls
 
+`Groupy predict`, GUI property calculations and the following API return
+`sample_id` (zero-based input position), `model_id`, `model_version` and `fingerprint_version`. The default is
+`mg-stepwise`. For the previous output columns, keep using `Groupy calculate`
+or `calculate_smiles`.
+
+```python
+from groupy.api import list_models, predict_smiles
+
+print(list_models())
+print(predict_smiles("CCO", model="mg-simultaneous"))
+```
+
 ```python
 from groupy.api import calculate_smiles, count_smiles
 
@@ -321,8 +341,12 @@ legacy = Counter(fingerprint_version="legacy").get_group_fingerprint("CC(=O)O")
 ```
 
 `count_smiles` and `count_many_smiles` also accept `fingerprint_version="legacy"`.
-Both counters support `strict=True` on `get_group_fingerprint` to reject invalid
-inputs and unassigned atoms. Legacy preserves historical matching errors as
+Use `strict=True, continue_on_error=False` to raise instead of returning error rows.
+`get_group_fingerprint` defaults to strict validation for Current and permissive
+matching for Legacy. Strict validation rejects invalid or disconnected inputs
+and unassigned atoms. Explicit `strict=False` preserves the old fallback,
+including zero vectors. Low-level `count_a_mol` remains permissive by default.
+Legacy preserves historical matching errors as
 described in the [audit](GC_AUDIT.md).
 
 ### 5.2 Batch Calls

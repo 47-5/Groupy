@@ -5,7 +5,7 @@
 ## 1. 对现有工作的影响
 
 - **旧模型不能只凭输入维数相同就直接替换指纹。** 顺序仍是 220 个一阶、130 个二阶、74 个三阶。用仓库的 `manual/example/main_-4/SMILES.txt` 与旧文件 `batch_count_result_mpi.csv` 按行核对，386 行的规范 SMILES 全部对齐，56 行的指纹改变，合计涉及 27 列。这里按输入行计，包含重复项，不是错误率或模型精度。
-- 保留原训练代码和数据版本；旧模型推理先确认训练时使用的指纹版本。切换前比较训练集、验证集的新旧指纹和预测偏差，必要时重训。新数据可用 `Counter().get_group_fingerprint(smiles, strict=True)` 拒绝无效 SMILES 和未分配原子；不传此参数时保留旧的失败回退行为。
+- 保留原训练代码和数据版本；旧模型推理先确认训练时使用的指纹版本。切换前比较训练集、验证集的新旧指纹和预测偏差，必要时重训。`Counter().get_group_fingerprint(smiles)` 默认拒绝无效 SMILES、多组分和分配不完整的结构；只有显式传 `strict=False` 或使用默认宽松的 Legacy 才保留旧指纹回退。低层 `count_a_mol` 默认仍宽松。模型接入时两版指纹都严格检查。
 - **液体摩尔体积**：原结果列标注 cm³/mol，实际输出的是换算前的小数。论文中 Vm 的单位标注与系数量级不一致。本版沿用 Groupy 原密度公式隐含的 L/mol 解释，不改拟合系数。底层 `Calculator.molar_volume` 返回未提前取整的 L/mol；结果字典和 CSV 乘以 1000，密度按未舍入体积计算。同步回归乙醇例：原输出 0.057，新输出 56.9 cm³/mol，密度 0.810 g/cm³。旧 CSV 因已舍入，建议重算。
 - **缺参**：任何参与的阶次缺系数时，相应性质为 `None`（JSON 的 `null`、CSV 或 GUI 空白），不再默认贡献为零。缺 Vm 不报密度，缺 Hf 不报依赖它的燃烧相关结果。此保守策略不是原文规定的唯一外推方式。仅使用一阶或降低阶数应另行标注，不能伪装成完整预测。低层静态公式假定调用方已检查系数，推荐使用 `calculate_smiles`。
 - **输入边界**：空分子、多组分及命中 `f_218` 通配符的结构不再据常数生成性质。有效结构若对数模型给出非正绝对温度，或临界压力反解的分母非正，仅该项留空。查看 `note` 与 `error`，不要将空白补成零。
@@ -56,7 +56,8 @@ python -m unittest discover -s tests -p test_smarts.py
 ```
 
 - `pos_raw` / `neg_raw` 是单独调用匹配函数所得候选原子集合数（含函数内筛选）。`pos_count` / `neg_count` 是应用优先级和重叠策略后的最终计数。反例只要求目标位最终为零，例如乙酸有 OH 候选，但已由 COOH 占用。丙酮有两个对称的 `CH3CO` 候选，最终只能分配一个。
-- [审查脚本](../scripts/audit_smarts.py) 不改核对表。报告增加同阶优先级（1 最优先）、正例上命中的 SMARTS、四列实测值和差异。变长链只显示对该正例命中的查询，可能含辅助筛选；同一 SMARTS 也可能有不同后处理，例如 `f_016` 和 `f_017`。完整逻辑以 [gp_counter.py](../groupy/gp_counter.py) 为准。
+- [审查脚本](../scripts/audit_smarts.py) 不改核对表。报告增加同阶优先级（1 最优先）、正例上命中的 SMARTS、四列实测值和差异。变长链只显示对该正例命中的查询，可能含辅助筛选；同一 SMARTS 也可能有不同后处理，例如 `f_016` 和 `f_017`。显式匹配函数位于[一阶](../groupy/matching/first_order.py)、[二阶](../groupy/matching/second_order.py)、[三阶](../groupy/matching/third_order.py)，优先级与重叠处理保留在 [gp_counter.py](../groupy/gp_counter.py)。`Counter.matched_atoms` 返回最终计数采用的原子集合，编号以计数时的分子为准。
+- `python -m scripts.benchmark_smarts` 使用相同的 386 行输入，分别在启用和关闭当前版 SMARTS 编译缓存时运行三次，核对每个组号的计数，并打印耗时中位数。只缓存查询对象，不缓存分子结果。
 - 424 组正反例通过，包括反转每个正例的原子编号后检查全部指纹位不变。421 个正例的目标位实际非零（含 1 个兜底位）。这些检查不能代替独立实验集验证；也没有证明任意原子排列都等价。
 
 | status | 行数 | 解读 |
@@ -99,3 +100,15 @@ python -m unittest discover -s tests -p test_smarts.py
 - 内置的只有表 7 的同步回归 Tb 子矩阵。仅当所有非零基团都在该子矩阵内才显示区间，不为未知系数假设零方差。该区间反映参数传播，不是实验值的预测区间，也不包含基团误判。正文第 39–40 页说明完整矩阵需向作者索取，逐步回归还要分阶段处理。
 - 可用 `groupy.uncertainty.simultaneous_tb_interval(counts, labels=labels, covariance=matrix)` 传入同一同步拟合的扩展矩阵，标签包括 `Tb0` 和相关组号，计数字典不带 SMILES 或备注。通用的 `propagated_standard_error` 接收灵敏度字典、参数标签和协方差矩阵。不把表 2 的整体误差直接当作单分子置信区间。
 - 仓库 386 行示例分别用两种回归运行，每种均有 336 行能算出 Tb，109 行同时具备全部 11 个基础 MG 性质；同步回归只有 7 行可报告 Tb 区间。旧手册示例 CSV 保留作历史对照，不代表本版本的输出。
+
+## 6. 用独立实验值核验
+
+准备 UTF-8 CSV，每行一条测量记录，表头为 `smiles,property,value,source,category`。五项必填。`property` 需与 MG 输出的基础或扩展性质列名完全一致（例如 `Tb/K`、`Pc/bar`）；`value` 使用该列单位，不自动转换。`source` 记录文献、表号或数据库记录标识，`category` 使用事先确定的化学类别。运行：
+
+```powershell
+python -m scripts.validate_properties measurements.csv --output validation.json
+```
+
+输出文件须不存在。`details` 保留测量行号（从 0 开始）、来源、模型、预测或缺失原因。`summary` 分别汇总两个参数集的每项性质及各化学类别，`category: null` 表示该性质全部类别。覆盖率分母包括无法预测的记录；MAE、RMSE 和 R² 只使用有预测的记录。无有效预测时误差为空，少于两条或实测值恒定时 R² 为空。每行等权，重复测量不自动合并。
+
+脚本不核验数据来源、测量条件或与训练集的重叠。比较两套模型时要检查覆盖率和共同可预测的样本。仓库的结构测试和历史预测结果不能替代独立实验数据。

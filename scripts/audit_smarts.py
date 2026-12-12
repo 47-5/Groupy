@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from rdkit import Chem
 
+from groupy import matching
 from groupy.gp_counter import Counter
 
 
@@ -23,7 +24,7 @@ def load_cases():
 def _trace_queries(function, molecule):
     # Some rules build a variable-length chain or delegate to a helper.
     # Trace only the isolated rule, not the other 423 calls made by Counter.
-    compile_query = Chem.MolFromSmarts
+    compile_query = matching.query
     queries = []
 
     def trace(smarts):
@@ -34,7 +35,7 @@ def _trace_queries(function, molecule):
             queries.append(smarts)
         return query
 
-    with patch.object(Chem, "MolFromSmarts", trace):
+    with patch.object(matching, "query", trace):
         result = function(molecule)
     return result, " | ".join(dict.fromkeys(queries))
 

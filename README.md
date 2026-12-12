@@ -44,6 +44,12 @@ For non-interactive use, one can run commands such as:
 
 `Groupy calculate --smiles Cc1ccc2ccc3ccccc3c2c1 --parameter-type simultaneous --extended`
 
+For model-labeled output, use `Groupy models` to list models and
+`Groupy predict --model mg-simultaneous --smiles CCO` to select one.
+The default is `mg-stepwise`. Both built-ins are MG fits. The Python
+[model integration guide](manual/PREDICTION_MODELS.md) explains how to register
+your own fingerprint or graph callbacks; no trained ML weights are bundled.
+
 `Groupy convert --input molecule.xyz --from xyz --to mol2 --output molecule.mol2`
 
 To launch the desktop GUI after installing GUI support:
@@ -90,7 +96,18 @@ Calculator().calculate_mols("SMILES.txt", "calculate.csv", verbose=False)
 Counter().count_mols("SMILES.txt", "count.csv", add_smiles=True, verbose=False)
 ```
 
-Batch APIs keep processing failed molecules by default for backward compatibility. Pass `continue_on_error=False` when a script or GUI workflow should stop at the first invalid input.
+Current fingerprints require one connected molecule with complete first-order coverage.
+`Counter().get_group_fingerprint` now raises on rejected inputs by default.
+For historical replay, legacy mode defaults to permissive matching. Low-level
+`count_a_mol` keeps its previous fallback unless `strict=True` is set.
+
+Batch counts keep rejected rows with an `error` and no feature values.
+Use `Groupy count --strict` or `strict=True, continue_on_error=False` in the
+count API to abort before exporting a bad batch. Check for errors before
+extracting feature columns. Count and predict imports preserve empty rows.
+Prediction results include a zero-based `sample_id` from the original batch.
+Sorting the GUI does not reorder exports. Use **Export Errors** to locate
+failed inputs or select a nonzero count to highlight the accepted atoms.
 
 CI runs the smoke tests, source compilation check, `python -m build`, and a dry-run Windows app packaging command.
 
@@ -123,5 +140,5 @@ Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no
 
 Python: `Counter(fingerprint_version="legacy").get_group_fingerprint("CCO")`
 from `groupy.gp_counter`. The same keyword works with `count_smiles` and
-`count_many_smiles`. Property calculations always use current rules.
+`count_many_smiles`. Built-in MG predictions always use current rules.
 Revalidate trained models before switching. See the [audit and migration notes](manual/GC_AUDIT.md).

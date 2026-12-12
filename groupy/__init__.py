@@ -13,6 +13,7 @@ __all__ = [
     "exceptions",
     "gui",
     "io",
+    "prediction",
     "uncertainty",
     "gp_loader",
     "gp_tool",

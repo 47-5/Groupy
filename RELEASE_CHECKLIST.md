@@ -32,9 +32,13 @@ python -W error::ResourceWarning -m unittest discover -s tests
 Groupy.exe count --smiles C1CCCC1
 Groupy.exe count --smiles "CC(=O)O" --fingerprint-version legacy
 Groupy.exe calculate --smiles C1CCCC1
+Groupy.exe models
+Groupy.exe predict --model mg-simultaneous --smiles CCO
 Groupy-GUI.exe --check
 ```
 
+- Check that Model defaults to MG - Stepwise, switch to MG - Simultaneous,
+  and check that the exported property CSV records the selected model ID and version.
 - Check that Count Groups defaults to Current. For `CC(=O)O`, only Legacy (3.0.0)
   should add `s_017`. Check the default export filenames and verify Calculate
   Properties still uses current groups.
@@ -67,6 +71,9 @@ Run `dist/Groupy/Groupy.exe` and check:
 - The 2D structure preview updates for `C1CCCC1`.
 - With Extended MG and Simultaneous selected, `Cc1ccc2ccc3ccccc3c2c1` gives Tb 619.089 K and a nonempty 95% interval. For `CCO`, the interval must be empty.
 - Sort the results and select both rows. Check the structure preview and exported values against the SMILES.
+- Select a nonzero count after sorting. Check the highlighted atoms and confirm CSV exports retain input order.
+- Test a blank row between duplicates. Export Errors must identify the original zero-based sample ID.
+- Cancel a large batch and confirm previous results remain available. Close during a second run and verify clean shutdown.
 - Include the volume unit correction, per-property missing values and fingerprint changes in release notes.
 - Property calculation works for `C1CCCC1`.
 - Group counting works for `C1CCCC1`.

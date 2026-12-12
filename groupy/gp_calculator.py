@@ -268,11 +268,7 @@ class Calculator:
 
         try:
             mol = ensure_mol(mol)
-            if len(Chem.GetMolFrags(mol)) != 1:
-                raise ValueError("The MG model requires one connected molecule.")
-            counts = self.counter.count_a_mol(mol, clear_mode=True, raise_on_error=True)
-            if not counts or counts.get("f_218"):
-                raise ValueError("Unassigned first-order atoms (f_218); no MG prediction available.")
+            counts = self.counter.count_a_mol(mol, clear_mode=True, strict=True)
             if debug:
                 print(counts)
             parameters = (self.parameters_step_wise if parameter_type == "step_wise"
