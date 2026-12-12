@@ -19,7 +19,7 @@ assert rows[2]["Tb/K"] == 619.089
 
 ## MG 适用域提示
 
-仅内置 MG 模型附加以下字段。详见[状态表](USER_MANUAL_zh.md#34-计算分子性质)。
+仅内置 MG 模型附加以下字段。详见[状态表和图示](USER_MANUAL_zh.md#mg-status)。
 
 - `prediction_status`：按 `error`、`unavailable`、`review`、`partial`、`no_flags` 的优先级汇总。覆盖检查针对 11 项基础 MG 性质及本次所选拟合支持的扩展性质，不包括质量、派生列和置信区间。
 - `domain_warning`：无碳、非零净电荷、自由基结构的复核说明。空字符串只表示没有触发这三项检查。

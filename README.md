@@ -115,10 +115,11 @@ CI runs the smoke tests, source compilation check, `python -m build`, and a dry-
 
 Current user manuals:
 
-- Chinese: `manual/USER_MANUAL_zh.md`
-- English: `manual/USER_MANUAL_en.md`
+- [中文图文手册](manual/USER_MANUAL_zh.md) · [操作案例](manual/USER_MANUAL_zh.md#examples)
+- [Illustrated user manual](manual/USER_MANUAL_en.md) · [Worked examples](manual/USER_MANUAL_en.md#examples)
+- [Sample inputs](manual/samples/) · [Windows build guide](manual/WINDOWS_BUILD.md)
 
-The older background-oriented manual remains in `manual/Groupy_manual.md`. Generated API documentation can be found in the doc folder and should be kept separate from source documentation.
+The [Groupy 3.0 manual](manual/Groupy_manual.md) is retained for historical reference. Generated API documentation can be found in the doc folder and should be kept separate from source documentation.
 
 
 ### MG model changes in 3.1.0.dev0
@@ -135,7 +136,7 @@ the default. To reproduce Groupy 3.0.0 model inputs, select **Legacy (3.0.0)**
 under **Fingerprint** before **Count Groups**, or use:
 
 ```powershell
-Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+Groupy count --input SMILES.txt --fingerprint-version legacy --strict --include-zero --no-smiles --output counts_legacy.csv
 ```
 
 Python: `Counter(fingerprint_version="legacy").get_group_fingerprint("CCO")`
@@ -148,7 +149,7 @@ Revalidate trained models before switching. See the [audit and migration notes](
 Built-in MG predictions include a sortable `prediction_status`, a structural
 `domain_warning` and column-specific `property_notes` (JSON in CSV). In the GUI,
 select a row for details or hover over a property. These are review prompts,
-not confidence scores. See the [status guide](manual/USER_MANUAL_en.md#34-calculate-molecular-properties).
+not confidence scores. See the [status guide](manual/USER_MANUAL_en.md#mg-status).
 The older `calculate` interfaces keep their columns.
 
 From a source checkout, replay the [fusion measurements](manual/validation/README.md):

@@ -1,0 +1,5 @@
+OO
+O=C(O)CCCC(=O)O
+CCO
+invalid
+CN(C)C
