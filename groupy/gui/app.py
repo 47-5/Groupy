@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None, *, registry: ModelRegistry | None = None
 
 
 def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: ModelRegistry | None = None):
-    from groupy.gui.results import ResultsModel
+    from groupy.gui.results import STATUS_LABELS, ResultsModel, review_text
 
     models = registry or ModelRegistry()
 
@@ -279,7 +279,12 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: Mo
             self.structure_view.setText("No structure")
             preview_layout.addWidget(self.structure_view, stretch=1)
 
-            preview_layout.addStretch(1)
+            self.review_title = QtWidgets.QLabel()
+            self.review_details = QtWidgets.QPlainTextEdit()
+            self.review_details.setReadOnly(True)
+            self.review_details.setMinimumHeight(110)
+            preview_layout.addWidget(self.review_title)
+            preview_layout.addWidget(self.review_details, stretch=1)
             content_splitter.setStretchFactor(0, 4)
             content_splitter.setStretchFactor(1, 2)
 
@@ -458,7 +463,12 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: Mo
             table.horizontalHeader().setSortIndicator(-1, QtCore.Qt.AscendingOrder)
             table.setSortingEnabled(True)
             for i, key in enumerate(model.columns):
-                if key in ("note", "smiles", "error"):
+                if key in ("sample_id", "prediction_status"):
+                    label = "Sample" if key == "sample_id" else "Unavailable"
+                    table.setColumnWidth(i, table.fontMetrics().horizontalAdvance(label) + 40)
+                elif key == "smiles":
+                    table.setColumnWidth(i, 165)
+                elif key in ("note", "error", "domain_warning"):
                     table.setColumnWidth(i, 230)
                 elif not key.startswith(("f_", "s_", "t_")):
                     table.setColumnWidth(i, min(280, max(110, table.fontMetrics().horizontalAdvance(key) + 38)))
@@ -469,7 +479,13 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: Mo
                 table.setCurrentIndex(model.index(0, 0))
             else:
                 self._preview_first_input_smiles()
-            self.statusBar().showMessage(f"{message}: {len(records)} molecule(s), {errors} error(s)")
+            summary = f"{message}: {len(records)} molecule(s), {errors} error(s)"
+            if "prediction_status" in model.columns:
+                for status in ("review", "partial", "unavailable"):
+                    count = sum(r["prediction_status"] == status for r in records)
+                    if count:
+                        summary += f", {count} {status}"
+            self.statusBar().showMessage(summary)
 
         def _import_smiles_file(self) -> None:
             path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -519,6 +535,8 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: Mo
             self.statusBar().showMessage(message)
 
         def _preview_first_input_smiles(self) -> None:
+            self.review_title.hide()
+            self.review_details.hide()
             values = [line.strip() for line in self.smiles_input.toPlainText().splitlines() if line.strip()]
             if not values:
                 self._clear_structure("No structure")
@@ -530,6 +548,13 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any, *, registry: Mo
                 return
             row = index.data(QtCore.Qt.UserRole)
             key = index.model().columns[index.column()]
+            record = self._records[row]
+            status = record.get("prediction_status")
+            self.review_title.setVisible(status is not None)
+            self.review_details.setVisible(status is not None)
+            if status is not None:
+                self.review_title.setText(f"MG status: {STATUS_LABELS[status]} (sample {row})")
+                self.review_details.setPlainText(review_text(record))
             group = None
             if self._count_version and key.startswith(("f_", "s_", "t_")) and self._records[row].get(key):
                 group = key

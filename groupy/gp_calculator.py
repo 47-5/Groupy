@@ -12,7 +12,8 @@ from groupy.gc_properties import EXTENDED_COLUMNS, contribution_sum, extended_pr
 from groupy.gp_loader import Loader
 from groupy.gp_counter import Counter
 from groupy.io import load_smiles_file, write_text_lines
-from groupy.uncertainty import TB_INTERVAL_COLUMNS, available_tb_interval
+from groupy.mg_diagnostics import MGChecks, structure_warning
+from groupy.uncertainty import TB_INTERVAL_COLUMNS, TB_INTERVAL_UNAVAILABLE, available_tb_interval
 
 logger = logging.getLogger(__name__)
 
@@ -236,7 +237,7 @@ class Calculator:
         return self.C_number(mol) > 0 and all(atom.GetAtomicNum() in (1, 6) for atom in mol.GetAtoms())
 
     def calculate_a_mol(self, mol, parameter_type='step_wise', check_hydrocarbon=True, debug=False,
-                        raise_on_error=False, *, extended=False):
+                        raise_on_error=False, *, extended=False, diagnostics=False):
         """
         Calculating properties of a molecule.
         :param mol: instance of rdkit.Chem.rdchem.Mol or SMILES str which will be converter to rdkit.Chem.rdchem.Mol automatically.
@@ -246,6 +247,7 @@ class Calculator:
         Default=True.
         :param raise_on_error: if True, re-raise expected input/calculation errors instead of returning placeholders.
         :param extended: include additional MG properties from Tables 2 and S1.
+        :param diagnostics: include review status and column-specific explanations.
         :return: dict like {'smiles': init_smi,
                     'molar_mass': value,
                     'flash_point/K': value,
@@ -266,15 +268,19 @@ class Calculator:
         if parameter_type not in ['step_wise', 'simultaneous']:
             raise ValueError('parameter_type must be "step_wise" or "simultaneous".')
 
+        checks = MGChecks()
+        requested = list(_BASE_COLUMNS.values())
         try:
             mol = ensure_mol(mol)
+            checks.domain_warning = structure_warning(mol)
             counts = self.counter.count_a_mol(mol, clear_mode=True, strict=True)
             if debug:
                 print(counts)
             parameters = (self.parameters_step_wise if parameter_type == "step_wise"
                           else self.parameters_simultaneous)
             missing = missing_coefficients(counts, parameters, parameter_type, _BASE_COLUMNS)
-            warnings = [f"Missing {key}: {','.join(groups)}" for key, groups in missing.items()]
+            for key, groups in missing.items():
+                checks.warn(_BASE_COLUMNS[key], f"Missing {key}: {','.join(groups)}")
             methods = {
                 "Fp": self.flash_point, "Tm": self.Tm, "Tb": self.Tb, "Tc": self.Tc,
                 "Pc": self.Pc, "Vc": self.Vc, "Gf": self.delta_Gf, "Hf": self.delta_Hf,
@@ -287,7 +293,7 @@ class Calculator:
                     continue
                 value = method(counts, parameters)
                 if value is None or (key in ("Vm", "Vc", "Fp") and value <= 0):
-                    warnings.append(f"{key} outside model domain")
+                    checks.warn(_BASE_COLUMNS[key], f"{key} outside model domain")
                     value = None
                 values[key] = value
 
@@ -303,24 +309,35 @@ class Calculator:
                     result["density/(g/cm3)"] = self.density(mass, volume) if volume is not None else None
 
             delta_Hc = q = isp = None
-            if values["Hf"] is not None and (not check_hydrocarbon or self.is_hydrocarbon(mol)):
+            hydrocarbon = self.is_hydrocarbon(mol)
+            if values["Hf"] is not None and (not check_hydrocarbon or hydrocarbon):
                 carbon, hydrogen = self.C_number(mol), self.H_number(mol)
                 if carbon:
                     delta_Hc = self.delta_Hc(carbon, hydrogen, values["Hf"])
                     q = self.q(delta_Hc, mass)
                     isp = self.isp(carbon, hydrogen, q)
             result.update({"delta_Hc/(KJ/mol)": delta_Hc, "mass_calorific_value_h/(MJ/kg)": q, "ISP": isp})
+            checks.check_temperatures(result)
+            checks.explain_derived(result, hydrocarbon=hydrocarbon, check_hydrocarbon=check_hydrocarbon)
             if extended:
-                result.update(extended_properties(counts, parameters, parameter_type, warnings))
-                result.update(available_tb_interval(counts, parameters, parameter_type, values["Tb"], warnings))
+                requested.extend(column for key, column in EXTENDED_COLUMNS.items()
+                                 if key != "AiT" or parameter_type == "simultaneous")
+                result.update(extended_properties(counts, parameters, parameter_type, checks))
+                interval = available_tb_interval(counts, parameters, parameter_type, values["Tb"], checks.warnings)
+                result.update(interval)
+                if interval["Tb_standard_error/K"] is None:
+                    for column in TB_INTERVAL_COLUMNS:
+                        checks.property_notes[column] = TB_INTERVAL_UNAVAILABLE
             note = smiles if extended else smiles + " at 298K"
-            result["note"] = "; ".join([note, *warnings])
-            return result
+            result["note"] = "; ".join(filter(None, [note, checks.domain_warning, *checks.warnings]))
         except (InvalidSmilesError, TypeError, ValueError, KeyError, AttributeError, ArithmeticError) as exc:
             if raise_on_error:
                 raise
             logger.warning("Failed to calculate properties for %r: %s", init_smi, exc)
-            return _failed_calculation_result(init_smi, str(exc), extended)
+            result = _failed_calculation_result(init_smi, str(exc), extended)
+        if diagnostics:
+            result.update(checks.fields(result, requested))
+        return result
 
     def calculate_mols(self, smiles_file_path, properties_file_path='gp_3x_result.csv',
                        check_hydrocarbon=True, parameter_type='step_wise',

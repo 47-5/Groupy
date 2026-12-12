@@ -145,6 +145,12 @@ Revalidate trained models before switching. See the [audit and migration notes](
 
 ### Compare Both MG Fits
 
+Built-in MG predictions include a sortable `prediction_status`, a structural
+`domain_warning` and column-specific `property_notes` (JSON in CSV). In the GUI,
+select a row for details or hover over a property. These are review prompts,
+not confidence scores. See the [status guide](manual/USER_MANUAL_en.md#34-calculate-molecular-properties).
+The older `calculate` interfaces keep their columns.
+
 From a source checkout, replay the [fusion measurements](manual/validation/README.md):
 
 ```powershell

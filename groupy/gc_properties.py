@@ -2,6 +2,8 @@
 
 from math import fsum, isfinite, log
 
+from groupy.mg_diagnostics import MGChecks
+
 
 # Tables S2-S7: the bundled workbook stores both **** and printed 0.0000
 # as 0. Keep the smaller list (82 fitted zeros) rather than guessing from
@@ -71,18 +73,21 @@ def contribution_sum(counts, parameters, key):
 
 def extended_properties(counts, parameters, parameter_type, warnings):
     """Evaluate Table 2 and Table S1, including the separate two-part AiT model."""
+    # Direct callers can still provide the original list of note messages.
+    checks = warnings if isinstance(warnings, MGChecks) else MGChecks(warnings)
+    warn = checks.warn
     constants = parameters[1]
     offsets = {"LogKow": "Kow0", "Hvb": "Hvb0", "Svb": "Svb0", "δ": "δ0"}
     results = dict.fromkeys(EXTENDED_COLUMNS.values())
     for key, column in EXTENDED_COLUMNS.items():
         if key == "AiT" and parameter_type != "simultaneous":
-            warnings.append("AiT requires simultaneous parameters")
+            warn(column, "AiT requires simultaneous parameters")
             continue
         keys = ("AiT1", "AiT2") if key == "AiT" else (key,)
         missing = missing_coefficients(counts, parameters, parameter_type, keys)
         if missing:
-            warnings.extend(f"Missing {EXTENDED_COLUMNS.get(k, k)}: {','.join(groups)}"
-                            for k, groups in missing.items())
+            for k, groups in missing.items():
+                warn(column, f"Missing {EXTENDED_COLUMNS.get(k, k)}: {','.join(groups)}")
             continue
 
         total = contribution_sum(counts, parameters, keys[0])
@@ -91,13 +96,13 @@ def extended_properties(counts, parameters, parameter_type, warnings):
                 value = (constants["Ait1b"] * 10.0 ** (-total) + constants["Ait2b"]
                          + contribution_sum(counts, parameters, "AiT2"))
             except OverflowError:
-                warnings.append("AiT outside model domain")
+                warn(column, "AiT outside model domain")
                 continue
         elif key == "ω":
             # [exp(omega / a)] ** b - c = sum (not exp((omega / a) ** b)).
             argument = total + constants["ωc"]
             if argument <= 0:
-                warnings.append("Acentric factor outside log domain")
+                warn(column, "Acentric factor outside log domain")
                 continue
             value = constants["ωa"] * log(argument) / constants["ωb"]
         elif key in offsets:
@@ -106,11 +111,11 @@ def extended_properties(counts, parameters, parameter_type, warnings):
             value = total  # Hansen components have no universal offset.
 
         if not isfinite(value) or (key in ("AiT", "Hvb", "Svb") and value <= 0):
-            warnings.append(f"{column} outside model domain")
+            warn(column, f"{column} outside model domain")
             continue
         if key == "AiT" and not 300 <= value <= 1500:
-            warnings.append("AiT outside Fig. S7(r) plotted range (300-1500 K)")
+            warn(column, "AiT outside Fig. S7(r) plotted range (300-1500 K)", review=True)
         if key in ("δD", "δP", "δH", "δ") and value < 0:
-            warnings.append(f"Negative {column} estimate")
+            warn(column, f"Negative {column} estimate", review=True)
         results[column] = round(value, 6 if key == "ω" else 4)
     return results

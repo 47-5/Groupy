@@ -9,6 +9,7 @@ from groupy.gc_properties import contribution_sum, missing_coefficients
 from groupy.gp_loader import Loader
 
 TB_INTERVAL_COLUMNS = ("Tb_standard_error/K", "Tb_95_low/K", "Tb_95_high/K")
+TB_INTERVAL_UNAVAILABLE = "Tb 95% CI unavailable (requires Table 7 coverage and simultaneous Tb)"
 
 # Table 7: only the simultaneous Tb submatrix for the groups in Table 6.
 _TB_LABELS = ("Tb0", "f_015", "f_016", "f_020", "t_051", "t_053", "t_062")
@@ -91,6 +92,6 @@ def _tb_interval(counts, parameters, labels, covariance):
 def available_tb_interval(counts, parameters, parameter_type, tb, warnings):
     """Never substitute zero variance for a missing covariance row."""
     if parameter_type != "simultaneous" or tb is None or not set(counts).issubset(_TB_LABELS):
-        warnings.append("Tb 95% CI unavailable (requires Table 7 coverage and simultaneous Tb)")
+        warnings.append(TB_INTERVAL_UNAVAILABLE)
         return dict.fromkeys(TB_INTERVAL_COLUMNS)
     return _tb_interval(counts, parameters, _TB_LABELS, _TB_COV)

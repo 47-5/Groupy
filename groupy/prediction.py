@@ -17,7 +17,8 @@ from groupy.gp_counter import Counter
 
 
 DEFAULT_MODEL = "mg-stepwise"
-_RESERVED = {"sample_id", "smiles", "model_id", "model_version", "fingerprint_version", "note", "error"}
+_RESERVED = {"sample_id", "smiles", "model_id", "model_version", "fingerprint_version", "note", "error",
+             "prediction_status", "domain_warning", "property_notes"}
 Record = dict[str, Any]
 
 
@@ -44,7 +45,7 @@ class MGModel:
         return [
             calculator.calculate_a_mol(
                 value, parameter_type=self.parameter_type, extended=extended,
-                check_hydrocarbon=check_hydrocarbon,
+                check_hydrocarbon=check_hydrocarbon, diagnostics=True,
             )
             for value in smiles
         ]
@@ -178,7 +179,7 @@ def predict_many_smiles(
     extended: bool = False,
     check_hydrocarbon: bool = True,
 ) -> list[Record]:
-    """Return one flat, source-labeled record per input, in input order."""
+    """Return source-labeled records in input order, with diagnostics for MG models."""
     if isinstance(smiles_values, str):
         raise TypeError("Pass a sequence of SMILES, or use predict_smiles for one string.")
     predictor = (registry or ModelRegistry()).get(model)

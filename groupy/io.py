@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,12 @@ def write_records_csv(records: list[dict[str, Any]], path: str | Path) -> None:
     output_path = Path(path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     # Do not promote integer counts to floats when a rejected row has empty cells.
-    pd.DataFrame(records, dtype=object).to_csv(output_path, index=False)
+    frame = pd.DataFrame(records, dtype=object)
+    if "property_notes" in frame:
+        frame["property_notes"] = frame["property_notes"].map(
+            lambda notes: json.dumps(notes, ensure_ascii=False) if isinstance(notes, dict) else notes
+        )
+    frame.to_csv(output_path, index=False)
 
 
 def write_text_lines(lines: list[str], path: str | Path) -> None:

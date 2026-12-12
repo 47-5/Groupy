@@ -74,9 +74,15 @@ def evaluate(measurements):
             detail = dict(row, measurement_id=i, model_id=model, model_version=result["model_version"],
                           fingerprint_version=result["fingerprint_version"], prediction=value,
                           residual=None if value is None else value - row["value"])
+            if "prediction_status" in result:
+                detail["prediction_status"] = result["prediction_status"]
+                detail["domain_warning"] = result["domain_warning"]
+            explanation = result.get("property_notes", {}).get(key)
             if value is None:
                 missing.add(i)
-                detail["reason"] = result.get("error") or result["note"]
+                detail["reason"] = result.get("error") or explanation or result["note"]
+            elif explanation:
+                detail["warning"] = explanation
             details.append(detail)
             for category in (None, row["category"]):
                 groups[model, key, category].append(detail)

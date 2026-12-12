@@ -73,6 +73,9 @@ Run `dist/Groupy/Groupy.exe` and check:
 - Sort the results and select both rows. Check the structure preview and exported values against the SMILES.
 - Select a nonzero count after sorting. Check the highlighted atoms and confirm CSV exports retain input order.
 - Test a blank row between duplicates. Export Errors must identify the original zero-based sample ID.
+- With Stepwise selected, calculate `OO`, `O=C(O)CCCC(=O)O`, `CCO`, `invalid` and `CN(C)C`.
+  Expect Review, Partial, No flags, Failed and Unavailable. After sorting, verify the
+  dicarboxylic acid's blank Tb cell explains `t_001` and the CSV retains the original order.
 - Cancel a large batch and confirm previous results remain available. Close during a second run and verify clean shutdown.
 - Include the volume unit correction, per-property missing values and fingerprint changes in release notes.
 - Property calculation works for `C1CCCC1`.

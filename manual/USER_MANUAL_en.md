@@ -137,7 +137,19 @@ Calculation options:
 
 Extended mode also shows the boiling point standard error and 95% parameter confidence interval. Values require a simultaneous fit with all active coefficients covered by the published Table 7 covariance block. This is not an experimental prediction interval. Try `Cc1ccc2ccc3ccccc3c2c1` for Table 6.
 
-Missing coefficients or invalid model domains leave individual properties blank. Hover over `note` for details. Invalid inputs, disconnected components and unassigned atoms (`f_218`) return `?` and `error`. Starting with 3.1.0.dev0, liquid molar volume in records is in cm3/mol as labeled. Revalidate old models: the fingerprint order is unchanged, but some counts differ. See the [audit](GC_AUDIT.md).
+**Reading MG results:** Select a row to see the explanations below the structure, or hover over a property for a column-specific note. Sort by `MG status` to group results. The first applicable status below wins; individual notes are retained.
+
+| GUI | Export | Interpretation |
+| --- | --- | --- |
+| Failed | `error` | Invalid input, multiple components, unassigned atoms or calculation error. Read `error`; do not use `?` as a value. |
+| Unavailable | `unavailable` | No direct MG property is available. Molecular mass may still be present. |
+| Review | `review` | Check the structure or reported values. Other properties may also be missing. |
+| Partial | `partial` | Some coefficients are missing or a formula is undefined. For example, `O=C(O)CCCC(=O)O` lacks a `t_001` boiling point coefficient. |
+| No flags | `no_flags` | No issue detected by these checks. Neither accuracy nor training-domain membership is established. |
+
+Review flags include carbon-free molecules, nonzero net charge, unpaired electrons, and inconsistent predicted temperatures (Tm ≥ Tb or Tb ≥ Tc). Values are not changed by a flag. The hydrocarbon filter, fit-specific options and unavailable boiling point covariance do not count as missing coefficients. `Extended MG` changes which properties are checked. These checks do not provide confidence scores or replace experimental validation.
+
+MG rows from the GUI, `Groupy predict` and `predict_smiles` include `prediction_status`, `domain_warning` and `property_notes`. Use `row["property_notes"].get("Tb/K")` in Python. For CSV, first decode the cell with `json.loads(row["property_notes"])`. The older `calculate` interface retains its columns and provides warnings in `note`. Since 3.1.0.dev0, liquid molar volume is in cm3/mol as labeled. See the [audit](GC_AUDIT.md) for fingerprint migration.
 
 ### 3.5 Count Groups
 

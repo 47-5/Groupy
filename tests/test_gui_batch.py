@@ -68,6 +68,36 @@ class GuiBatchTests(unittest.TestCase):
         self.assertEqual([r["sample_id"] for r in w._records], [0, 1, 2])
         self.assertIn("error", w._records[1])
 
+    def test_mg_status_tooltips_and_preview_after_sorting(self):
+        qt = self.qt[0].Qt
+        w = self.window
+        w.smiles_input.setPlainText("OO\nO=C(O)CCCC(=O)O\nCCO\ninvalid")
+        w.calculate_button.click()
+        self.wait_for_job()
+        table = w.result_table
+        model = table.model()
+        self.assertTrue(w.review_details.isVisible())
+        self.assertIn("no carbon", w.review_details.toPlainText())
+        self.assertIn("1 review", w.statusBar().currentMessage())
+        self.assertIn("1 partial", w.statusBar().currentMessage())
+        self.assertIn("1 error", w.statusBar().currentMessage())
+        self.assertNotIn("property_notes", model.columns)
+        table.sortByColumn(model.columns.index("prediction_status"), qt.AscendingOrder)
+        target = model.index(model.order.index(1), model.columns.index("Tb/K"))
+        self.assertEqual(target.data(qt.ToolTipRole), "Missing Tb: t_001")
+        table.setCurrentIndex(target)
+        self.assertIn("sample 1", w.review_title.text())
+        self.assertIn("Missing Tb: t_001", w.review_details.toPlainText())
+        self.assertNotIn("no carbon", w.review_details.toPlainText())
+        table.setCurrentIndex(model.index(model.order.index(3), 0))
+        self.assertIn("Invalid SMILES", w.review_details.toPlainText())
+        w.smiles_input.setPlainText("CCO")
+        self.assertFalse(w.review_details.isVisible())
+        w.count_button.click()
+        self.wait_for_job()
+        self.assertFalse(w.review_title.isVisible())
+        self.assertNotIn("prediction_status", table.model().columns)
+
     def test_cancel_retains_results_and_close_waits_for_worker(self):
         w = self.window
         w.count_button.click()

@@ -312,7 +312,7 @@ These checks establish reproducibility, not independent chemical accuracy.
 - [x] Add progress, cooperative cancellation and safe shutdown for running jobs.
 - [x] Show large batches lazily, export errors and highlight accepted group matches.
 
-The development and Qt packaging environments together covered 117 tests after the Phase 16 additions.
+Across both environments, 122 core tests and 3 offscreen desktop tests passed after adding MG diagnostics.
 The offscreen Qt tests exercise sorting, selection, error export, cancellation
 and close during a job. These do not replace the packaged Windows smoke test.
 
@@ -322,7 +322,9 @@ and close during a job. These do not replace the packaged Windows smoke test.
 - [x] Compare both MG fits on the same measurements and report signed residuals, matched coverage and per-category metrics.
 - [x] Review sources and units for [23 pure compounds and 46 fusion measurements](manual/validation/README.md). This is an external cross-check, not a held-out accuracy estimate.
 - [x] Compare Tb, Tc, Pc and vaporization enthalpy at Tb on [5,344 CritProp molecules](manual/validation/CRITPROP.md). Export matched metrics and keep all rejected observations in the coverage denominator.
-- [ ] Check original regression-set overlap before reporting independent test accuracy. Review limitations for carbon-free inputs and properties with missing coefficients.
+- [x] Add structural review flags, MG property coverage, consistency checks and per-property explanations to prediction records, the desktop table and exports.
+- [x] Replay both fits on all 5,344 CritProp molecules. Check numeric results, residuals and coverage against the pre-diagnostics baseline.
+- [ ] Check original regression-set overlap before reporting independent test accuracy. The flags are not calibrated uncertainty estimates.
 
 ## Later Milestones
 
@@ -337,8 +339,7 @@ and close during a job. These do not replace the packaged Windows smoke test.
 
 ## Near-Term Next Step
 
-Next, review domain warnings for poorly covered inputs and verify training
-overlap where source lists are available. Compare a real fingerprint model
+Next, verify training overlap where source lists are available. Compare a real fingerprint model
 against its training-time pipeline and reference values before release.
 Optional Phase 9 packaging optimization can follow:
 
