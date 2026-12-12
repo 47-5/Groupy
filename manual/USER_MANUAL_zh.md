@@ -2,11 +2,20 @@
 
 [English](USER_MANUAL_en.md) · 适用版本 **3.1.0.dev0** · 2026-12-12
 
-[快速上手](#start) · [安装](#install) · [桌面操作](#gui) · [结果状态](#mg-status) · [性质与单位](#properties) · [基团](#groups) · [指纹](#fingerprints) · [精度](#validation) · [命令行](#cli) · [Python](#python) · [案例](#examples) · [进阶功能](#extras) · [排错](#faq) · [旧版迁移](#compatibility) · [引用](#citation)
+[快速上手](#start) · [安装](#install) · [桌面操作](#gui) · [结果状态](#mg-status) · [性质与单位](#properties) · [基团](#groups) · [指纹](#fingerprints) · [精度](#validation) · [交互菜单](#interactive) · [命令行](#cli) · [Python](#python) · [案例](#examples) · [进阶功能](#extras) · [排错](#faq) · [旧版迁移](#compatibility) · [引用](#citation)
 
-## 1. 从一个分子开始
+## 1. 选择运行方式
 
 Groupy 用 SMILES 表示分子结构。输入一个分子或一张表，就可以用 Marrero–Gani（MG）基团贡献法估算纯物质性质，也可以只统计基团、查看它们在结构中的位置，或导出分子指纹。
+
+| 运行方式 | 用乙醇（`CCO`）试一次 | 适用场景 |
+| --- | --- | --- |
+| [桌面 GUI](#start) | 双击 `Groupy.exe` 或运行 `Groupy-GUI`，输入 `CCO` 并点 **Calculate Properties** | 查看结构、核对基团、浏览并导出结果 |
+| [终端交互菜单](#interactive) | 运行 `Groupy`，依次输入 `1` 和 `CCO` | 按提示操作，不必记住命令参数 |
+| [命令行 CLI](#cli) | 在终端运行 `Groupy predict --smiles "CCO"` | 一次执行、批处理、服务器脚本 |
+| [Python API](#python) | 在 Python 中先执行 `from groupy.api import predict_smiles`，再执行 `print(predict_smiles("CCO")["Tb/K"])` | 在脚本或 Notebook 中直接处理结果 |
+
+四种方式使用默认参数时，乙醇的 `Tb/K` 都是 **313.569**。只有 Windows 桌面包时可直接使用第一种；终端命令和 Python 接口需要先[安装 Python 包](#install)，再激活安装时使用的环境。
 
 - **第一次使用 Windows 版**：先用乙醇确认程序能运行，再试[批量导入](#examples)。
 - **要判断结果能否用于研究**：先看[目标列的提示](#mg-status)，再查[同类物质的误差](#validation)。
@@ -211,9 +220,49 @@ MG 将各基团出现次数乘以该性质的系数，再按相应公式换算�
 - 这里未排除与历史拟合样本重叠，不能作为独立测试集成绩。同步拟合的 Pc 总体 MAE 更小，但[按类别拆分](validation/critprop-paired.csv)后，烷烃和芳烃并非如此。没有一套参数在所有任务上都更好。
 - 对其他性质不要套用上表的误差。自燃温度超出原论文图 S7(r) 的绘图范围时程序会提示；绘图范围不是经验证的适用域。闪点、自燃温度等估计不能代替实测安全数据。
 
+## 9. 在终端中使用 Groupy
+
+<a id="interactive"></a>
+
+### 9.1 交互菜单：按提示输入
+
+激活[安装环境](#install)后，在终端运行 `Groupy` 或 `Groupy interactive`，两者进入同一个菜单。看到 `what to do?` 后输入选项，按回车确认。后续提示直接输入 SMILES 或路径，不要额外加引号。
+
+**示例：先算乙醇的性质，再统计基团。** 以下是同一次会话中依次输入的内容，每次看到提示时输入一行：
+
+```text
+1
+CCO
+n
+2
+CCO
+y
+n
+q
+```
+
+- `1 → CCO → n`：查看性质，找到 `'Tb/K': 313.569`。回答 `n` 表示不导出，随后返回主菜单。
+- `2 → CCO → y → n`：在 `clear mode?` 回答 `y`，只显示非零基团：`{'f_001': 1, 'f_002': 1, 'f_029': 1}`。若要显示全部 424 个计数，改答 `n`。最后一个 `n` 表示不导出。
+- `q`：在主菜单退出。若之前在导出提示处回答 `y`，本例的文件名分别为 `CCO_calculate.csv` 和 `CCO_count.csv`。
+
+| 主菜单 | 功能 | 提示或输出 |
+| --- | --- | --- |
+| `0` | 查看三维结构 | 再选 `1` 输入 SMILES，或 `2` 输入文件路径和格式。需要图形桌面及 [ASE](#extras)。 |
+| `1` / `2` | 单分子性质 / 基团统计 | 输入 SMILES，再按上例选择是否导出。 |
+| `3` / `-3` | 批量计算性质 / 并行计算 | `batch_calculate_results.csv` / `batch_calculate_results_mpi.csv` |
+| `4` / `-4` | 批量统计基团 / 并行统计 | `batch_count_result.csv` / `batch_count_result_mpi.csv` |
+| `5` | 生成 XYZ、Gaussian 输入或转换文件 | 子菜单中 `help` 列出格式，`0` 返回主菜单。转换依赖见[进阶功能](#extras)。 |
+| `q` | 退出程序 | 在主菜单输入小写 `q`。 |
+
+**批处理示例**：从项目根目录启动菜单，选 `3`，输入 `manual/samples/fuels.csv`。当前工作目录会生成含 4 行数据的 `batch_calculate_results.csv`。文件名固定，重跑前先移走要保留的结果。输入表请去掉空行：批量性质计算跳过空记录，批量计数保留它们。
+
+选 `-3` 或 `-4` 时，文件路径之后还会询问并行任务数和批大小，例如依次输入 `2`、`auto`。菜单中的 `mpi` 是历史名称，当前使用 joblib 在本机并行，不需要 `mpirun`。
+
+**旧菜单不等于旧算法。** 菜单使用当前基团规则和默认逐步拟合。要切换模型、查看扩展性质或[可靠性提示](#mg-status)，请用 GUI、`Groupy predict` 或 Python API。菜单的统计 CSV 带有 `index` 等额外列；只要 424 列指纹或需要 Legacy 规则时，见下一节的[严格导出](#cli)。
+
 <a id="cli"></a>
 
-## 9. 命令行
+### 9.2 命令行：直接执行子命令
 
 以下命令在源码根目录执行。含括号等特殊字符的 SMILES 和含空格的路径要加引号。`predict` 和 `count` 用 `--smiles` 或 `--input` 二选一；不写 `--output` 时显示 JSON。请为结果选择新文件名，以免覆盖。
 
@@ -241,7 +290,7 @@ Groupy calculate --smiles "CCO" --parameter-type step_wise
 Groupy calculate --input manual/samples/fuels.csv --parameter-type simultaneous --extended --output properties.csv
 ```
 
-单独运行 `Groupy` 进入旧交互菜单。各子命令可加 `--help`，例如 `Groupy count --help`。
+各子命令可加 `--help` 查看选项，例如 `Groupy count --help`。
 
 <a id="python"></a>
 

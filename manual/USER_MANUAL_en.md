@@ -2,11 +2,20 @@
 
 [中文版](USER_MANUAL_zh.md) · Version **3.1.0.dev0** · 12 December 2026
 
-[Quick start](#start) · [Installation](#install) · [Desktop](#gui) · [Status](#mg-status) · [Properties](#properties) · [Groups](#groups) · [Fingerprints](#fingerprints) · [Accuracy](#validation) · [CLI](#cli) · [Python](#python) · [Examples](#examples) · [Optional tools](#extras) · [Troubleshooting](#faq) · [Migration](#compatibility) · [Citation](#citation)
+[Quick start](#start) · [Installation](#install) · [Desktop](#gui) · [Status](#mg-status) · [Properties](#properties) · [Groups](#groups) · [Fingerprints](#fingerprints) · [Accuracy](#validation) · [Interactive menu](#interactive) · [CLI](#cli) · [Python](#python) · [Examples](#examples) · [Optional tools](#extras) · [Troubleshooting](#faq) · [Migration](#compatibility) · [Citation](#citation)
 
-## 1. Start with a molecule
+## 1. Choose how to run Groupy
 
 Groupy reads molecular structures as SMILES strings. For one molecule or a whole table, you can estimate pure-component properties with the Marrero–Gani (MG) group-contribution method, inspect where each group occurs or export molecular fingerprints.
+
+| Interface | Try ethanol (`CCO`) | Best for |
+| --- | --- | --- |
+| [Desktop GUI](#start) | Double-click `Groupy.exe` or run `Groupy-GUI`, enter `CCO` and click **Calculate Properties** | Inspect structures and groups, review results and export tables |
+| [Interactive terminal menu](#interactive) | Run `Groupy`, then enter `1` followed by `CCO` | Follow prompts without memorizing options |
+| [Command line (CLI)](#cli) | Run `Groupy predict --smiles "CCO"` in a terminal | One-off commands, batches and server scripts |
+| [Python API](#python) | In Python, run `from groupy.api import predict_smiles`, then `print(predict_smiles("CCO")["Tb/K"])` | Work directly with results in scripts or notebooks |
+
+With default settings, all four return **313.569** for ethanol's `Tb/K`. The Windows desktop archive alone provides the GUI. For terminal commands and the Python API, [install the Python package](#install) and activate the environment where you installed it.
 
 - **New to the Windows app?** Start with ethanol, then try a [batch import](#examples).
 - **Evaluating a prediction for research?** Check the [notes for your target property](#mg-status) and the [errors for related compounds](#validation).
@@ -211,9 +220,49 @@ The first four rows use the [CritProp comparison](validation/CRITPROP.md) (5,344
 - Overlap with the original fitting data cannot be ruled out. These are not independent test scores. Simultaneous gives lower overall Pc MAE, but not for alkanes or aromatics in the [category breakdown](validation/critprop-paired.csv). Neither fit is best for every task.
 - Do not transfer these errors to other properties. Autoignition estimates outside the plotting range of Figure S7(r) trigger a warning. Plot limits are not validated applicability limits. Estimated flash points and autoignition temperatures cannot replace measured safety data.
 
+## 9. Using Groupy in a terminal
+
+<a id="interactive"></a>
+
+### 9.1 Interactive menu: follow the prompts
+
+Activate the [installation environment](#install) and run either `Groupy` or `Groupy interactive` in a terminal. Both open the same menu. At `what to do?`, type an option and press Enter. Enter SMILES and paths at subsequent prompts without enclosing quotes.
+
+**Example: predict ethanol's properties, then count its groups.** Enter one line at each prompt in the same session:
+
+```text
+1
+CCO
+n
+2
+CCO
+y
+n
+q
+```
+
+- `1 → CCO → n`: look for `'Tb/K': 313.569` in the results. Answer `n` to skip export and return to the main menu.
+- `2 → CCO → y → n`: answer `y` at `clear mode?` to show only nonzero groups: `{'f_001': 1, 'f_002': 1, 'f_029': 1}`. Answer `n` instead to show all 424 counts. The final `n` skips export.
+- `q`: exit at the main menu. Answering `y` at the export prompts would save `CCO_calculate.csv` and `CCO_count.csv` respectively.
+
+| Main menu | Action | Prompts or output |
+| --- | --- | --- |
+| `0` | View a 3D structure | Choose `1` for SMILES or `2` for a file path and format. Requires a graphical desktop and [ASE](#extras). |
+| `1` / `2` | Predict properties / count groups for one molecule | Enter a SMILES string, then choose whether to export as above. |
+| `3` / `-3` | Batch prediction / parallel batch prediction | `batch_calculate_results.csv` / `batch_calculate_results_mpi.csv` |
+| `4` / `-4` | Batch counting / parallel batch counting | `batch_count_result.csv` / `batch_count_result_mpi.csv` |
+| `5` | Generate XYZ or Gaussian inputs, or convert files | In this submenu, `help` lists formats and `0` returns to the main menu. See [optional dependencies](#extras). |
+| `q` | Quit | Enter lowercase `q` at the main menu. |
+
+**Batch example:** start the menu from the project root, choose `3` and enter `manual/samples/fuels.csv`. Look for four data rows in `batch_calculate_results.csv` in the working directory. Output names are fixed, so move results you want to keep before rerunning. Remove blank records first: batch prediction skips them while batch counting preserves them.
+
+For `-3` or `-4`, the file path is followed by prompts for the number of workers and batch size. Try `2` and `auto`. The label `mpi` is historical: these options use joblib on the local machine and do not require `mpirun`.
+
+**The original menu uses current group rules** and the default Stepwise fit. For model selection, extended properties or [reliability notes](#mg-status), use the GUI, `Groupy predict` or the Python API. Menu count exports include additional columns such as `index`. For exactly 424 feature columns or Legacy rules, see [strict export](#cli) below.
+
 <a id="cli"></a>
 
-## 9. Command line
+### 9.2 Command line: run a subcommand directly
 
 Run from the source root. Quote SMILES containing special characters such as parentheses, and paths containing spaces. For `predict` and `count` choose either `--smiles` or `--input`. Without `--output` they print JSON. Use new output names to avoid overwriting files.
 
@@ -241,7 +290,7 @@ Groupy calculate --smiles "CCO" --parameter-type step_wise
 Groupy calculate --input manual/samples/fuels.csv --parameter-type simultaneous --extended --output properties.csv
 ```
 
-Running `Groupy` alone opens the earlier interactive menu. Each subcommand accepts `--help`, for example `Groupy count --help`.
+Each subcommand accepts `--help`, for example `Groupy count --help`.
 
 <a id="python"></a>
 
