@@ -2,7 +2,7 @@
 
 import logging
 
-__version__ = "3.0.0"
+__version__ = "3.1.0.dev0"
 
 logging.getLogger(__name__).addHandler(logging.NullHandler())
 
@@ -13,6 +13,8 @@ __all__ = [
     "exceptions",
     "gui",
     "io",
+    "prediction",
+    "uncertainty",
     "gp_loader",
     "gp_tool",
     "gp_viewer",

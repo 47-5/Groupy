@@ -10,7 +10,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
+
+if TYPE_CHECKING:
+    from groupy.prediction import ModelRegistry
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +41,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--input",
         type=Path,
         help="txt, csv, or xlsx file containing SMILES values",
+    )
+    count_parser.add_argument(
+        "--fingerprint-version",
+        choices=("current", "legacy"),
+        default="current",
+        help="group rules (default: current; legacy reproduces Groupy 3.0.0 fingerprints)",
+    )
+    count_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="require connected, fully assigned molecules and abort before export on any error",
     )
     count_parser.add_argument(
         "--include-zero",
@@ -76,6 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="group contribution parameter type",
     )
     calculate_parser.add_argument(
+        "--extended",
+        action="store_true",
+        help="include extended MG properties and available simultaneous Tb intervals",
+    )
+    calculate_parser.add_argument(
         "--no-check-hydrocarbon",
         action="store_true",
         help="calculate combustion-related properties without hydrocarbon filtering",
@@ -85,6 +104,16 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="optional CSV path for saving the result",
     )
+
+    subparsers.add_parser("models", help="list available prediction models")
+    predict_parser = subparsers.add_parser("predict", help="predict with model metadata")
+    predict_input = predict_parser.add_mutually_exclusive_group(required=True)
+    predict_input.add_argument("--smiles", help="SMILES string to analyze")
+    predict_input.add_argument("--input", type=Path, help="SMILES file (txt, csv, xlsx)")
+    predict_parser.add_argument("--model", help="model ID from Groupy models (default: mg-stepwise)")
+    predict_parser.add_argument("--extended", action="store_true", help="include extended MG properties")
+    predict_parser.add_argument("--no-check-hydrocarbon", action="store_true", help="disable MG hydrocarbon filtering")
+    predict_parser.add_argument("--output", type=Path, help="optional CSV path")
 
     convert_parser = subparsers.add_parser(
         "convert",
@@ -125,27 +154,24 @@ def _run_legacy_interactive() -> int:
 
 
 def _run_count(args: argparse.Namespace) -> int:
-    from groupy.api import count_many_smiles, count_smiles, load_smiles_file, write_records_csv
+    from groupy.api import count_many_smiles, load_smiles_file, write_records_csv
 
-    if args.smiles:
-        records = [
-            count_smiles(
-                args.smiles,
-                include_zero=args.include_zero,
-                include_smiles=not args.no_smiles,
-            )
-        ]
-    else:
+    try:
         records = count_many_smiles(
-            load_smiles_file(args.input),
+            [args.smiles] if args.smiles is not None else load_smiles_file(args.input, preserve_missing=True),
+            fingerprint_version=args.fingerprint_version,
             include_zero=args.include_zero,
             include_smiles=not args.no_smiles,
+            strict=True if args.strict else None,
+            continue_on_error=not args.strict,
         )
-
-    if args.output:
-        write_records_csv(records, args.output)
-    else:
-        print(_format_json_output(records, single=bool(args.smiles)))
+        if args.output:
+            write_records_csv(records, args.output)
+        else:
+            print(_format_json_output(records, single=args.smiles is not None))
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
 
     return 0
 
@@ -154,12 +180,13 @@ def _run_calculate(args: argparse.Namespace) -> int:
     from groupy.api import calculate_many_smiles, calculate_smiles, load_smiles_file, write_records_csv
 
     check_hydrocarbon = not args.no_check_hydrocarbon
-    if args.smiles:
+    if args.smiles is not None:
         records = [
             calculate_smiles(
                 args.smiles,
                 check_hydrocarbon=check_hydrocarbon,
                 parameter_type=args.parameter_type,
+                extended=args.extended,
             )
         ]
     else:
@@ -167,13 +194,37 @@ def _run_calculate(args: argparse.Namespace) -> int:
             load_smiles_file(args.input),
             check_hydrocarbon=check_hydrocarbon,
             parameter_type=args.parameter_type,
+            extended=args.extended,
         )
 
     if args.output:
         write_records_csv(records, args.output)
     else:
-        print(_format_json_output(records, single=bool(args.smiles)))
+        print(_format_json_output(records, single=args.smiles is not None))
 
+    return 0
+
+
+def _run_predict(args: argparse.Namespace, registry: ModelRegistry | None) -> int:
+    from groupy.api import load_smiles_file, predict_many_smiles, write_records_csv
+    from groupy.prediction import DEFAULT_MODEL
+
+    single = args.smiles is not None
+    try:
+        records = predict_many_smiles(
+            [args.smiles] if single else load_smiles_file(args.input, preserve_missing=True),
+            model=DEFAULT_MODEL if args.model is None else args.model,
+            registry=registry,
+            extended=args.extended,
+            check_hydrocarbon=not args.no_check_hydrocarbon,
+        )
+        if args.output:
+            write_records_csv(records, args.output)
+        else:
+            print(_format_json_output(records, single=single))
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     return 0
 
 
@@ -201,7 +252,7 @@ def _format_json_output(records: list[dict], *, single: bool) -> str:
     return json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, *, registry: ModelRegistry | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -211,6 +262,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_count(args)
     if args.command == "calculate":
         return _run_calculate(args)
+    if args.command == "models":
+        from groupy.api import list_models
+
+        print(_format_json_output(list_models(registry=registry), single=False))
+        return 0
+    if args.command == "predict":
+        return _run_predict(args, registry)
     if args.command == "convert":
         return _run_convert(args)
 

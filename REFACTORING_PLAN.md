@@ -264,6 +264,73 @@ Current GUI status:
 - README documents that OpenBabel conversion, Gaussian input generation, and ASE visualization remain optional workflows outside the default GUI workflow.
 - `RELEASE_CHECKLIST.md` captures the pre-release build checks, GUI smoke test, clean Windows validation, and packaged app distribution notes.
 
+## Phase 10: MG Scientific Review
+
+- [x] Compare the workbook with SI Tables S2-S7, distinguishing missing parameters from fitted zeros.
+- [x] Correct targeted SMARTS and high-order overlap cases and reproduce Table 6.
+- [x] Add optional extended properties and covered simultaneous Tb intervals to API, CLI and GUI.
+- [x] Compare the 386 example rows with archived fingerprints. See [audit](manual/GC_AUDIT.md).
+- [x] Add positive and negative [structural examples](tests/data/mg_groups.tsv) for 220 first-, 130 second- and 74 third-order slots.
+- [x] Check direct matches, final counts, priority coverage and reversed atom numbering in CI. Export the review table with `python -m scripts.audit_smarts --output mg_smarts_audit.tsv`.
+- [x] Correct saturated linkers, hydrogen limits, cumulated bonds and six-membered ring closure; replay the 386 examples.
+- [x] Default to current fingerprints and provide opt-in legacy 3.0.0 counts in Python, CLI and GUI. Verify all 386 archived rows and 424 columns.
+- [ ] Validate ambiguous assignments against independent reference structures and regression data.
+- [ ] Obtain the original covariance matrices before extending uncertainty coverage.
+- [ ] Revalidate previously trained ML models and rebuild/test the Windows app before release.
+
+## Phase 11: Prediction Models
+
+- [x] Expose both MG parameter sets through one single/batch prediction interface with model provenance.
+- [x] Add batch adapters for version-pinned group fingerprints and model-specific molecular graphs.
+- [x] Support explicit model selection in the CLI and GUI without loading ML dependencies by default.
+- [x] Test the interface, invalid inputs and old API compatibility; document the [registration contract](manual/PREDICTION_MODELS.md).
+- [ ] Validate a real fingerprint model against its original training pipeline and reference outputs.
+- [ ] Integrate a real graph model with its training-time graph builder and assess optional packaging.
+
+## Phase 12: Data Quality and Sample Identity
+
+- [x] Reject disconnected or incomplete molecules in strict fingerprint generation.
+- [x] Preserve rejected count rows with errors instead of silently exporting zero features.
+- [x] Match model output by sample ID, including duplicated SMILES and rejected rows.
+
+## Phase 13: Matching Performance
+
+- [x] Cache up to 1,024 compiled current SMARTS. Check 386 x 424 values and time both paths with `python -m scripts.benchmark_smarts`.
+
+## Phase 14: Matching Modules
+
+- [x] Split explicit first-, second- and third-order functions into modules. Preserve callable names, priority lists, legacy behavior and imports. Do not replace functions with a data-driven registry.
+- [x] Verify the 424 examples, reversed atom numbering, two-process joblib batches and direct wheel imports after the split.
+
+All 424 named rule bodies matched the pre-split syntax trees after normalizing
+the query compiler call. Full vectors matched the pre-split baseline for both
+versions on the 386 example inputs and the 479 distinct structural test inputs.
+These checks establish reproducibility, not independent chemical accuracy.
+
+## Phase 15: Desktop Reliability
+
+- [x] Add progress, cooperative cancellation and safe shutdown for running jobs.
+- [x] Show large batches lazily, export errors and highlight accepted group matches.
+
+Across both environments, 122 core tests and 3 offscreen desktop tests passed after adding MG diagnostics.
+The offscreen Qt tests exercise sorting, selection, error export, cancellation
+and close during a job. These do not replace the packaged Windows smoke test.
+
+## Phase 16: Experimental Validation
+
+- [x] Add a [local evaluator](scripts/validate_properties.py) with error metrics and coverage by property, chemistry and parameter set. See the [input contract](manual/GC_AUDIT.md#6-用独立实验值核验).
+- [x] Compare both MG fits on the same measurements and report signed residuals, matched coverage and per-category metrics.
+- [x] Review sources and units for [23 pure compounds and 46 fusion measurements](manual/validation/README.md). This is an external cross-check, not a held-out accuracy estimate.
+- [x] Compare Tb, Tc, Pc and vaporization enthalpy at Tb on [5,344 CritProp molecules](manual/validation/CRITPROP.md). Export matched metrics and keep all rejected observations in the coverage denominator.
+- [x] Add structural review flags, MG property coverage, consistency checks and per-property explanations to prediction records, the desktop table and exports.
+- [x] Replay both fits on all 5,344 CritProp molecules. Check numeric results, residuals and coverage against the pre-diagnostics baseline.
+- [ ] Check original regression-set overlap before reporting independent test accuracy. The flags are not calibrated uncertainty estimates.
+
+## Later Milestones
+
+- Phase 17: Validate real fingerprint and graph models against training-time reference inputs and outputs.
+- Phase 18: Rebuild and validate the release on clean Windows, then measure package size again.
+
 ## Current Known Review Findings
 
 - Further `_internal` size optimization is optional and should focus on ICU, RDKit, Qt/PySide6, and Tcl/Tk only after retesting the current OpenBLAS build.
@@ -272,7 +339,9 @@ Current GUI status:
 
 ## Near-Term Next Step
 
-Continue with optional Phase 9 packaging optimization:
+Next, verify training overlap where source lists are available. Compare a real fingerprint model
+against its training-time pipeline and reference values before release.
+Optional Phase 9 packaging optimization can follow:
 
 1. Preserve the clean OpenBLAS packaging environment as the release build path.
 2. If more size reduction is needed, inspect ICU, RDKit, Qt/PySide6, and Tcl/Tk.

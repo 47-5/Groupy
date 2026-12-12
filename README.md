@@ -42,6 +42,14 @@ For non-interactive use, one can run commands such as:
 
 `Groupy calculate --smiles C1CCCC1`
 
+`Groupy calculate --smiles Cc1ccc2ccc3ccccc3c2c1 --parameter-type simultaneous --extended`
+
+For model-labeled output, use `Groupy models` to list models and
+`Groupy predict --model mg-simultaneous --smiles CCO` to select one.
+The default is `mg-stepwise`. Both built-ins are MG fits. The Python
+[model integration guide](manual/PREDICTION_MODELS.md) explains how to register
+your own fingerprint or graph callbacks; no trained ML weights are bundled.
+
 `Groupy convert --input molecule.xyz --from xyz --to mol2 --output molecule.mol2`
 
 To launch the desktop GUI after installing GUI support:
@@ -88,7 +96,18 @@ Calculator().calculate_mols("SMILES.txt", "calculate.csv", verbose=False)
 Counter().count_mols("SMILES.txt", "count.csv", add_smiles=True, verbose=False)
 ```
 
-Batch APIs keep processing failed molecules by default for backward compatibility. Pass `continue_on_error=False` when a script or GUI workflow should stop at the first invalid input.
+Current fingerprints require one connected molecule with complete first-order coverage.
+`Counter().get_group_fingerprint` now raises on rejected inputs by default.
+For historical replay, legacy mode defaults to permissive matching. Low-level
+`count_a_mol` keeps its previous fallback unless `strict=True` is set.
+
+Batch counts keep rejected rows with an `error` and no feature values.
+Use `Groupy count --strict` or `strict=True, continue_on_error=False` in the
+count API to abort before exporting a bad batch. Check for errors before
+extracting feature columns. Count and predict imports preserve empty rows.
+Prediction results include a zero-based `sample_id` from the original batch.
+Sorting the GUI does not reorder exports. Use **Export Errors** to locate
+failed inputs or select a nonzero count to highlight the accepted atoms.
 
 CI runs the smoke tests, source compilation check, `python -m build`, and a dry-run Windows app packaging command.
 
@@ -96,12 +115,54 @@ CI runs the smoke tests, source compilation check, `python -m build`, and a dry-
 
 Current user manuals:
 
-- Chinese: `manual/USER_MANUAL_zh.md`
-- English: `manual/USER_MANUAL_en.md`
+- [中文图文手册](manual/USER_MANUAL_zh.md) · [操作案例](manual/USER_MANUAL_zh.md#examples)
+- [Illustrated user manual](manual/USER_MANUAL_en.md) · [Worked examples](manual/USER_MANUAL_en.md#examples)
+- [Sample inputs](manual/samples/) · [Windows build guide](manual/WINDOWS_BUILD.md)
 
-The older background-oriented manual remains in `manual/Groupy_manual.md`. Generated API documentation can be found in the doc folder and should be kept separate from source documentation.
+The [Groupy 3.0 manual](manual/Groupy_manual.md) is retained for historical reference. Generated API documentation can be found in the doc folder and should be kept separate from source documentation.
 
 
-# Known limitation
-when calculating properties of molecules, *simultaneous* type parameters may lead to some mistake results, so we set the 
-default parameter type is *stepwise*
+### MG model changes in 3.1.0.dev0
+
+Select **Extended MG** in the GUI, pass `--extended` on the CLI, or use
+`calculate_smiles("CCO", extended=True)` for nine additional property columns.
+Stepwise remains the default. Autoignition temperature requires simultaneous parameters.
+Only a subset of simultaneous boiling points has published covariance coverage.
+
+Migration: liquid molar volume in records is now in **cm3/mol** as labeled.
+Missing fitted coefficients produce blank properties with explanations in `note`.
+The 424 fingerprint positions are unchanged but some counts differ. **Current** is
+the default. To reproduce Groupy 3.0.0 model inputs, select **Legacy (3.0.0)**
+under **Fingerprint** before **Count Groups**, or use:
+
+```powershell
+Groupy count --input SMILES.txt --fingerprint-version legacy --strict --include-zero --no-smiles --output counts_legacy.csv
+```
+
+Python: `Counter(fingerprint_version="legacy").get_group_fingerprint("CCO")`
+from `groupy.gp_counter`. The same keyword works with `count_smiles` and
+`count_many_smiles`. Built-in MG predictions always use current rules.
+Revalidate trained models before switching. See the [audit and migration notes](manual/GC_AUDIT.md).
+
+### Compare Both MG Fits
+
+Built-in MG predictions include a sortable `prediction_status`, a structural
+`domain_warning` and column-specific `property_notes` (JSON in CSV). In the GUI,
+select a row for details or hover over a property. These are review prompts,
+not confidence scores. See the [status guide](manual/USER_MANUAL_en.md#mg-status).
+The older `calculate` interfaces keep their columns.
+
+From a source checkout, replay the [fusion measurements](manual/validation/README.md):
+
+```powershell
+python -m scripts.validate_properties manual/validation/fusion.csv --output fusion-validation.json
+```
+
+The report includes coverage, residuals and a comparison on matching observations.
+This small literature sample has not been checked for overlap with the original fitting data.
+
+The [CritProp comparison](manual/validation/CRITPROP.md) covers normal boiling
+points, critical temperatures and pressures, and vaporization enthalpies at
+the boiling point for 5,344 molecules. See the [matched metrics by chemical
+family](manual/validation/critprop-paired.csv) or use `--paired-csv` to export
+the same breakdown for your own reference values.

@@ -1,0 +1,4 @@
+CC(=O)O
+CC(=O)OC
+CC(=O)C
+CC(=O)Oc1ccccc1C(=O)O

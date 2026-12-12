@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Groupy"
-version = "3.0.0"
+version = "3.1.0.dev0"
 description = "Groupy -- A Useful Tool for Molecular Analysis"
 readme = "README.md"
 requires-python = ">=3.10"
