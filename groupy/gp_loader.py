@@ -83,7 +83,8 @@ class Loader:
         """
         Loading parameters of group contribution method for groupy.gp_calculator.Calculator.
         """
-        assert parameter_type in ['simultaneous', 'step_wise'], '请确保参数类型为simultaneous或step_wise!'
+        if parameter_type not in ('simultaneous', 'step_wise'):
+            raise ValueError('parameter_type must be "step_wise" or "simultaneous".')
         parameter_tables = _load_parameter_tables(parameter_type)
 
         if split:

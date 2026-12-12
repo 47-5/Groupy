@@ -264,6 +264,20 @@ Current GUI status:
 - README documents that OpenBabel conversion, Gaussian input generation, and ASE visualization remain optional workflows outside the default GUI workflow.
 - `RELEASE_CHECKLIST.md` captures the pre-release build checks, GUI smoke test, clean Windows validation, and packaged app distribution notes.
 
+## Phase 10: MG Scientific Review
+
+- [x] Compare the workbook with SI Tables S2-S7, distinguishing missing parameters from fitted zeros.
+- [x] Correct targeted SMARTS and high-order overlap cases and reproduce Table 6.
+- [x] Add optional extended properties and covered simultaneous Tb intervals to API, CLI and GUI.
+- [x] Compare the 386 example rows with archived fingerprints. See [audit](manual/GC_AUDIT.md).
+- [x] Add positive and negative [structural examples](tests/data/mg_groups.tsv) for 220 first-, 130 second- and 74 third-order slots.
+- [x] Check direct matches, final counts, priority coverage and reversed atom numbering in CI. Export the review table with `python -m scripts.audit_smarts --output mg_smarts_audit.tsv`.
+- [x] Correct saturated linkers, hydrogen limits, cumulated bonds and six-membered ring closure; replay the 386 examples.
+- [x] Default to current fingerprints and provide opt-in legacy 3.0.0 counts in Python, CLI and GUI. Verify all 386 archived rows and 424 columns.
+- [ ] Validate ambiguous assignments against independent reference structures and regression data.
+- [ ] Obtain the original covariance matrices before extending uncertainty coverage.
+- [ ] Revalidate previously trained ML models and rebuild/test the Windows app before release.
+
 ## Current Known Review Findings
 
 - Further `_internal` size optimization is optional and should focus on ICU, RDKit, Qt/PySide6, and Tcl/Tk only after retesting the current OpenBLAS build.
@@ -272,7 +286,8 @@ Current GUI status:
 
 ## Near-Term Next Step
 
-Continue with optional Phase 9 packaging optimization:
+Prioritize Phase 10 validation and migration notes before publishing a stable release.
+Optional Phase 9 packaging optimization can follow:
 
 1. Preserve the clean OpenBLAS packaging environment as the release build path.
 2. If more size reduction is needed, inspect ICU, RDKit, Qt/PySide6, and Tcl/Tk.

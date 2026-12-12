@@ -10,9 +10,11 @@ def ensure_mol(mol):
     if isinstance(mol, str):
         with rdBase.BlockLogs():
             parsed = Chem.MolFromSmiles(mol)
-        if parsed is None:
+        if parsed is None or not parsed.GetNumAtoms():
             raise InvalidSmilesError(f"Invalid SMILES: {mol}")
         return parsed
     if mol is None or not hasattr(mol, "GetAtoms"):
         raise TypeError("Expected a SMILES string or an RDKit molecule.")
+    if not mol.GetNumAtoms():
+        raise InvalidSmilesError("Empty molecule.")
     return mol

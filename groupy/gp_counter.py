@@ -51,31 +51,33 @@ def is_in_same_ring(mol, atom_idxs: tuple):
     return flag
 
 
+# An H count alone cannot distinguish saturated C from a carbonyl or vinyl
+# carbon. Use X4 on alkyl linkers and X3 for non-cumulated alkene carbons.
 # f order
 def f_001(mol):
     """CH3"""
-    query = Chem.MolFromSmarts('[C;H3;!R]')
+    query = Chem.MolFromSmarts('[C;H3;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_002(mol):
     """CH2"""
-    query = Chem.MolFromSmarts('[C;H2;!R]')
+    query = Chem.MolFromSmarts('[C;H2;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_003(mol):
     """CH"""
-    query = Chem.MolFromSmarts('[C;H1;!R]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_004(mol):
     """C"""
-    query = Chem.MolFromSmarts('[C;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -96,21 +98,21 @@ def f_006(mol):
 
 def f_007(mol):
     """CH2=C"""
-    query = Chem.MolFromSmarts('[C;H2;!R]=[C;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H2;!R]=[C;H0;X3;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_008(mol):
     """CH=C"""
-    query = Chem.MolFromSmarts('[C;H1;!R]=[C;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H1;!R]=[C;H0;X3;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_009(mol):
     """C=C"""
-    query = Chem.MolFromSmarts('[C;H0;!R]=[C;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H0;X3;!R]=[C;H0;X3;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -215,14 +217,14 @@ def f_021(mol):
 
 def f_022(mol):
     """aC-CH"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3][C;H1;!R]')
+    query = Chem.MolFromSmarts('[c;H0;R;D3][C;H1;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_023(mol):
     """aC-C"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3][C;H0;!R]')
+    query = Chem.MolFromSmarts('[c;H0;R;D3][C;H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -306,14 +308,14 @@ def f_034(mol):
 
 def f_035(mol):
     """CHCO"""
-    query = Chem.MolFromSmarts('[C;H1;!R][C;H0;!R;D3](=[O;H0;!R;D1])')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R][C;H0;!R;D3](=[O;H0;!R;D1])')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_036(mol):
     """CCO"""
-    query = Chem.MolFromSmarts('[C;H0;!R][C;H0;!R;D3](=[O;H0;!R;D1])')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R][C;H0;!R;D3](=[O;H0;!R;D1])')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -420,14 +422,14 @@ def f_050(mol):
 
 def f_051(mol):
     """CH-O"""
-    query = Chem.MolFromSmarts('[C;H1;!R]-[O;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]-[O;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_052(mol):
     """C-O"""
-    query = Chem.MolFromSmarts('[C;H0;!R]-[O;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R]-[O;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -536,7 +538,7 @@ def f_066(mol):
 
 def f_067(mol):
     """C=N"""
-    query = Chem.MolFromSmarts('[C;H0;!R]=[N;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[C;H0;X3;!R]=[N;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -587,14 +589,14 @@ def f_073(mol):
 
 def f_074(mol):
     """CHNCO"""
-    query = Chem.MolFromSmarts('[C;H1;!R]-[N;H0;!R;D2]=[C;H0;!R;D2]=[O;H0;!R;D1]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]-[N;H0;!R;D2]=[C;H0;!R;D2]=[O;H0;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_075(mol):
     """CNCO"""
-    query = Chem.MolFromSmarts('[C;H0;!R]-[N;H0;!R;D2]=[C;H0;!R;D2]=[O;H0;!R;D1]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R]-[N;H0;!R;D2]=[C;H0;!R;D2]=[O;H0;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -832,14 +834,14 @@ def f_108(mol):
 
 def f_109(mol):
     """CHCl"""
-    query = Chem.MolFromSmarts('[C;H1;!R][Cl]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R][Cl]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_110(mol):
     """CCl"""
-    query = Chem.MolFromSmarts('[C;H0;!R][Cl]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R][Cl]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -853,7 +855,7 @@ def f_111(mol):
 
 def f_112(mol):
     """CCl2"""
-    query = Chem.MolFromSmarts('[C;H0;!R](-[Cl])-[Cl]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R](-[Cl])-[Cl]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -874,14 +876,14 @@ def f_114(mol):
 
 def f_115(mol):
     """CHF"""
-    query = Chem.MolFromSmarts('[C;H1;!R][F]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R][F]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_116(mol):
     """CF"""
-    query = Chem.MolFromSmarts('[C;H0;!R][F]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R][F]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -895,7 +897,7 @@ def f_117(mol):
 
 def f_118(mol):
     """CF2"""
-    query = Chem.MolFromSmarts('[C;H0;!R](-[F])-[F]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R](-[F])-[F]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1088,14 +1090,14 @@ def f_144(mol):
 
 def f_145(mol):
     """CHS"""
-    query = Chem.MolFromSmarts('[C;H1;!R]-[S;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]-[S;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_146(mol):
     """CS"""
-    query = Chem.MolFromSmarts('[C;H0;!R]-[S;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R]-[S;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1136,7 +1138,7 @@ def f_151(mol):
 
 
 def f_152(mol):
-    """SO4(sulfite)"""
+    """SO4(sulfate)"""
     query = Chem.MolFromSmarts('[O;H0;!R;D2][S;H0;!R;D4](=[O;H0;!R;D1])(=[O;H0;!R;D1])[O;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
@@ -1172,7 +1174,7 @@ def f_156(mol):
 
 
 def f_157(mol):
-    """PO3(phosphine)"""
+    """PO3(phosphite)"""
     query = Chem.MolFromSmarts('[O;D2;H0][P;H0;D3]([O;D2;H0])[O;D2;H0]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
@@ -1236,14 +1238,16 @@ def f_165(mol):
 
 def f_166(mol):
     """C2H2O"""
-    query = Chem.MolFromSmarts('[C;H2;R;D2]1[O;H0;R;D2][C;H0;R]1')
-    match_list = mol.GetSubstructMatches(query)
+    # Both 1,1- and 1,2-disubstituted epoxides have two remaining hydrogens.
+    query = Chem.MolFromSmarts('[C;H2;X4]1[O;H0;D2][C;H0;X4]1')
+    vicinal = Chem.MolFromSmarts('[C;H1;X4]1[O;H0;D2][C;H1;X4]1')
+    match_list = mol.GetSubstructMatches(query) + mol.GetSubstructMatches(vicinal)
     return len(match_list), match_list
 
 
 def f_167(mol):
-    """C2O"""
-    query = Chem.MolFromSmarts('[C;H1;R][O;H0;R][C;H0;R]')
+    """C2HO"""
+    query = Chem.MolFromSmarts('[C;H1;X4]1[O;H0;D2][C;H0;X4]1')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1264,7 +1268,7 @@ def f_169(mol):
 
 def f_170(mol):
     """C(cyclic)"""
-    query = Chem.MolFromSmarts('[C;H0;R]')
+    query = Chem.MolFromSmarts('[C;H0;X4;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1278,14 +1282,14 @@ def f_171(mol):
 
 def f_172(mol):
     """CH=C(cyclic)"""
-    query = Chem.MolFromSmarts('[C;H1;D2]=[C;H0;R]')
+    query = Chem.MolFromSmarts('[C;H1;D2]@&=[C;H0;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def f_173(mol):
     """C=C(cyclic)"""
-    query = Chem.MolFromSmarts('[C;H0]=[C;H0;R]')
+    query = Chem.MolFromSmarts('[C;H0]@&=[C;H0;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1299,7 +1303,7 @@ def f_174(mol):
 
 def f_175(mol):
     """NH(cyclic)"""
-    query = Chem.MolFromSmarts('[N;H1;D2;R]')
+    query = Chem.MolFromSmarts('[N,n;+0;H1;D2;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1328,7 +1332,7 @@ def f_178(mol):  # todo 芳香性
 
 def f_179(mol):
     """O(cyclic)"""
-    query = Chem.MolFromSmarts('[O;H0;D2;R]')
+    query = Chem.MolFromSmarts('[O,o;+0;H0;D2;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1357,7 +1361,7 @@ def f_182(mol):  # todo 芳香性
 # todo 183-220都没有官方的例子
 def f_183(mol):
     """>NH"""
-    query = Chem.MolFromSmarts('[N;H1;D3;!R]')
+    query = Chem.MolFromSmarts('[N;+0;H1;D2;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1392,7 +1396,7 @@ def f_187(mol):
 
 def f_188(mol):
     """CH-N"""
-    query = Chem.MolFromSmarts('[C;H1;!R]-[N;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]-[N;H0;!R;D3;+0]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1553,7 +1557,7 @@ def f_210(mol):
 
 def f_211(mol):
     """CHOCH"""
-    query = Chem.MolFromSmarts('[C;H1;!R](=[O;H0;D1])[C;H1;!R]')
+    query = Chem.MolFromSmarts('[C;H1;!R](=[O;H0;D1])[C;H1;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1600,7 +1604,8 @@ def f_217(mol):
     return len(match_list), match_list
 
 
-def f_218(mol):  # todo ?
+def f_218(mol):
+    # Preserve the fingerprint slot for unassigned atoms; no fitted coefficients.
     """R"""
     query = Chem.MolFromSmarts('[*]')
     match_list = mol.GetSubstructMatches(query)
@@ -1616,7 +1621,7 @@ def f_219(mol):
 
 def f_220(mol):
     """CFcyc"""
-    query = Chem.MolFromSmarts('[F][C;H0;R]')
+    query = Chem.MolFromSmarts('[F][C;H0;X4;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1680,16 +1685,15 @@ def s_008(mol):
 
 def s_009(mol):
     """CHp-CHm=CHn   p=0,1 m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[C;!H2;!R]-[C;!R]=[C;!R]')
+    query = Chem.MolFromSmarts('[C;H0,H1;X4;!R]-[C;!R]=[C;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_010(mol):
     """CHCHO or CCHO"""
-    query1 = Chem.MolFromSmarts('[C;H1;!R][C;H1;!R;D2]=[O;H0;D1]')
-    query2 = Chem.MolFromSmarts('[C;H0;!R][C;H1;!R;D2]=[O;H0;D1]')
-    match_list = mol.GetSubstructMatches(query1) + mol.GetSubstructMatches(query2)
+    query = Chem.MolFromSmarts('[C;H0,H1;X4;!R]-[C;H1;!R;D2]=[O;H0;D1]')
+    match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
@@ -1702,21 +1706,21 @@ def s_011(mol):
 
 def s_012(mol):
     """CH3COCH or CH3COC"""
-    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H1,H0;!R]')
+    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H1,H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_013(mol):
     """CHCOOH or CCOOH"""
-    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H1,H0;!R]')
+    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H1,H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_014(mol):
     """CH3COOCH or CH3COOC"""
-    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H0;!R;D2]-[C;H1,H0;!R]')
+    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H0;!R;D2]-[C;H1,H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1730,78 +1734,78 @@ def s_015(mol):
 
 def s_016(mol):
     """CHOH"""
-    query = Chem.MolFromSmarts('[C;H1;!R]-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[C;H1;X4;!R]-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_017(mol):
     """COH"""
-    query = Chem.MolFromSmarts('[C;H0;!R]-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[C;H0;X4;!R]-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_018(mol):
     """CH3COCHnOH   n=0,1,2"""
-    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])[C;H0,H1,H2;!R]-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[C;H3;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])[C;H0,H1,H2;X4;!R]-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_019(mol):
     """NCCHOH or NCCOH"""
-    query = Chem.MolFromSmarts('[N;H0;!R;D1]#[C;H0;!R;D2][C;H0,H1;!R]-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[N;H0;!R;D1]#[C;H0;!R;D2][C;H0,H1;X4;!R]-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_020(mol):
     """OH-CHn-COO   n=0,1,2"""
-    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0,H1,H2;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H0;!R;D2]')
+    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0,H1,H2;X4;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H0;!R;D2]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_021(mol):
     """CHm(OH)CHn(OH)   m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0,H1,H2;!R]-[C;H0,H1,H2;!R]-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;X4;!R]-[C;X4;!R]-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_022(mol):
     """CHm(OH)CHn(NHp)   m,n,p=0,1,2"""
-    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0,H1,H2;!R]-[C;H0,H1,H2;!R]-[N;H0,H1,H2;!R]')
+    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H0,H1,H2;X4;!R]-[C;H0,H1,H2;X4;!R]-[N;H0,H1,H2;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_023(mol):
     """CHm(NH2)CHn(NH2)   m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[N;H2;!R;D1]-[C;H0,H1,H2;!R]-[C;H0,H1,H2;!R]-[N;H2;!R;D1]')
+    query = Chem.MolFromSmarts('[N;H2;!R;D1]-[C;X4;!R]-[C;X4;!R]-[N;H2;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_024(mol):
-    """CHm(NH)CHn(NH2)   m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[N;H;!R;D2]-[C;H0,H1,H2;!R]-[C;H0,H1,H2;!R]-[N;H2;!R;D1]')
+    """CHm(NH)CHn(NH2)   m,n=1,2"""
+    query = Chem.MolFromSmarts('[N;H1;!R;D2]-[C;H1,H2;X4;!R]-[C;H1,H2;X4;!R]-[N;H2;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_025(mol):
-    """H2NCOCHnCHmCONH2   m,n=0,1,2"""
+    """H2NCOCHnCHmCONH2   m,n=1,2"""
     query = Chem.MolFromSmarts(
-        '[N;H2;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H0,H1,H2;!R][C;H0,H1,H2;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[N;H2;!R;D1]')
+        '[N;H2;!R;D1]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H1,H2;X4;!R]-[C;H1,H2;X4;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[N;H2;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_026(mol):
     """CHm(NHn)-COOH   m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[N;H0,H1,H2;!R]-[C;H0,H1,H2;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H1;!R;D1]')
+    query = Chem.MolFromSmarts('[N;H0,H1,H2;!R]-[C;H0,H1,H2;X4;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1823,8 +1827,8 @@ def s_028(mol):
 
 
 def s_029(mol):
-    """HO-CHn-COOH   n=0,1,2"""
-    query = Chem.MolFromSmarts('[O;H1;!R;D1][C;H0,H1,H2;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H1;!R;D1]')
+    """HO-CHn-COOH   n=1,2"""
+    query = Chem.MolFromSmarts('[O;H1;!R;D1]-[C;H1,H2;X4;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H1;!R;D1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -1910,7 +1914,7 @@ def s_040(mol):
 
 def s_041(mol):
     """CHm-O-CHn=CHp   m,n,p=0,1,2,3"""
-    query = Chem.MolFromSmarts('[C;H0,H1,H2,H3;!R]-[O;H0;!R;D2]-[C;H0,H1,H2,H3;!R]=[C;H0,H1,H2,H3;!R]')
+    query = Chem.MolFromSmarts('[C;X4;!R]-[O;H0;!R;D2]-[C;!R]=[C;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2170,14 +2174,14 @@ def s_077(mol):
 
 def s_078(mol):
     """CHcyc-CH"""
-    query = Chem.MolFromSmarts('[C;H1;R;D3][C;H1;!R]')
+    query = Chem.MolFromSmarts('[C;H1;R;D3]-[C;H1;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_079(mol):
     """CHcyc-C"""
-    query = Chem.MolFromSmarts('[C;H1;R;D3][C;H0;!R]')
+    query = Chem.MolFromSmarts('[C;H1;R;D3]-[C;H0;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2226,14 +2230,14 @@ def s_085(mol):
 
 def s_086(mol):
     """CHcyc-NH-CHn   n=0,1,2,3"""
-    query = Chem.MolFromSmarts('[C;H1;R;D3]-[N;H1;!R;D2]-[C;H0,H1,H2,H3;!R]')
+    query = Chem.MolFromSmarts('[C;H1;R;D3]-[N;H1;!R;D2]-[C;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def s_087(mol):
     """CHcyc-N-CHn   n=0,1,2,3"""
-    query = Chem.MolFromSmarts('[C;H1;R;D3]-[N;H0;!R;D3]-[C;H0,H1,H2,H3;!R]')
+    query = Chem.MolFromSmarts('[C;H1;R;D3]-[N;H0;!R;D3]-[C;X4;!R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2354,140 +2358,122 @@ def s_103(mol):
     return len(match_list), match_list
 
 
+def _substituted_ring(mol, positions, *, pyridine=False):
+    # SI positions start at 1 (the N in pyridine). An open six-atom path
+    # would also match segments of larger aromatic rings.
+    atoms = []
+    for position in range(1, 7):
+        if pyridine and position == 1:
+            atom = '[n;H0;D2]'
+        elif position in positions:
+            atom = '[c;H0;D3]'
+        else:
+            atom = '[c;H1;D2]'
+        if position == 1:
+            atom += '1'
+        elif position == 6:
+            atom += ':1'
+        if position in positions:
+            atom += '(-[!a;!R])'
+        atoms.append(atom)
+    query = Chem.MolFromSmarts(':'.join(atoms))
+    matches = mol.GetSubstructMatches(query)
+    return len(matches), matches
+
+
 def s_104(mol):
     """AROMRINGs1s2"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2))
 
 
 def s_105(mol):
     """AROMRINGs1s3"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 3))
 
 
 def s_106(mol):
     """AROMRINGs1s4"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 4))
 
 
 def s_107(mol):
     """AROMRINGs1s2s3"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 3))
 
 
 def s_108(mol):
     """AROMRINGs1s2s4"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 4))
 
 
 def s_109(mol):
     """AROMRINGs1s3s5"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 3, 5))
 
 
 def s_110(mol):
     """AROMRINGs1s2s3s4"""
-    query = Chem.MolFromSmarts(
-        '[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 3, 4))
 
 
 def s_111(mol):
     """AROMRINGs1s2s3s5"""
-    query = Chem.MolFromSmarts(
-        '[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 3, 5))
 
 
 def s_112(mol):
     """AROMRINGs1s2s4s5"""
-    query = Chem.MolFromSmarts(
-        '[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 4, 5))
 
 
 def s_113(mol):
     """PYRIDINEs2"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2,), pyridine=True)
 
 
 def s_114(mol):
     """PYRIDINEs3"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (3,), pyridine=True)
 
 
 def s_115(mol):
     """PYRIDINEs4"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H1;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (4,), pyridine=True)
 
 
 def s_116(mol):
     """PYRIDINEs2s3"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2, 3), pyridine=True)
 
 
 def s_117(mol):
     """PYRIDINEs2s4"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2, 4), pyridine=True)
 
 
 def s_118(mol):
     """PYRIDINEs2s5"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2, 5), pyridine=True)
 
 
 def s_119(mol):
     """PYRIDINEs2s6"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2, 6), pyridine=True)
 
 
 def s_120(mol):
     """PYRIDINEs3s4"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (3, 4), pyridine=True)
 
 
 def s_121(mol):
     """PYRIDINEs3s5"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (3, 5), pyridine=True)
 
 
 def s_122(mol):
     """PYRIDINEs2s3s6"""
-    query = Chem.MolFromSmarts('[n;H0;R;D2][c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2][c;H1;R;D2][c;H0;R;D3]([!a;!R])')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (2, 3, 6), pyridine=True)
 
 
 def s_123(mol):
@@ -2499,11 +2485,7 @@ def s_123(mol):
 
 def s_124(mol):
     """AROMRINGs1s2s3s4s5"""
-    # query = Chem.MolFromSmarts('[c]1[c](!@&-[*])[c](!@&-[*])[c](!@&-[*])[c](!@&-[*])[c]1(!@&-[*])')
-    query = Chem.MolFromSmarts(
-        '[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H0;R;D3]([!a;!R])[c;H1;R;D2]')
-    match_list = mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    return _substituted_ring(mol, (1, 2, 3, 4, 5))
 
 
 def s_125(mol):
@@ -2556,7 +2538,7 @@ def t_001(mol):
     for i in range(3, len(not_in_ring_atoms) + 1):
         query = Chem.MolFromSmarts(
             '[C;H0;!R;D3](=[O;H0;!R;D1])(-[O;H1;!R;D1]){}-[C;H0;!R;D3](=[O;H0;!R;D1])(-[O;H1;!R;D1])'.format(
-                '-[C;H0,H1,H2;!R]' * i))
+                '-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2567,7 +2549,7 @@ def t_002(mol):
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
         query = Chem.MolFromSmarts(
-            '[N;H0,H1,H2;!R]{}-[C;H0;!R;D3](=[O;H0;!R;D1])(-[O;H1;!R;D1])'.format('-[C;H0,H1,H2;!R]' * i))
+            '[N;H0,H1,H2;!R]{}-[C;H0;!R;D3](=[O;H0;!R;D1])(-[O;H1;!R;D1])'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2577,7 +2559,7 @@ def t_003(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[N;H2;!R;D1]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[N;H2;!R;D1]{}-[O;H1;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2587,45 +2569,42 @@ def t_004(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[O;H1;!R;D1]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[O;H1;!R;D1]{}-[O;H1;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
+def _bridged_diol(mol, bridge):
+    """Match two alcohol arms, excluding carboxyl carbons from alkyl chains."""
+    if not mol.HasSubstructMatch(Chem.MolFromSmarts(bridge)):
+        return 0, ()
+    oh = '[O;H1;!R;D1]'
+    if len(mol.GetSubstructMatches(Chem.MolFromSmarts(oh))) < 2:
+        return 0, ()
+    carbon = '-[C;X4;!R]'
+    limit = sum(a.GetAtomicNum() == 6 and not a.IsInRing() for a in mol.GetAtoms())
+    matches = []
+    # The two ends are interchangeable. Each arm contains at least one carbon.
+    for i in range(1, limit // 2 + 1):
+        for j in range(i, limit - i + 1):
+            query = Chem.MolFromSmarts(f'{oh}{carbon * i}-{bridge}{carbon * j}-{oh}')
+            matches.extend(mol.GetSubstructMatches(query))
+    return len(matches), tuple(matches)
+
+
 def t_005(mol):
-    """OH-(CHp)k-O-(CHn)m-OH   m,k>0;p,n=0,1,2"""
-    not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
-    match_list = ()
-    for i in range(1, len(not_in_ring_atoms) + 1):
-        for j in range(1, len(not_in_ring_atoms) + 1):
-            query = Chem.MolFromSmarts(
-                '[O;H1;!R;D1]{}-[O;H0;D2;!R]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i, '-[C;H0,H1,H2;!R]' * j))
-            match_list += mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    """OH-(CHp)k-O-(CHn)m-OH"""
+    return _bridged_diol(mol, '[O;H0;D2;!R]')
 
 
 def t_006(mol):
-    """OH-(CHp)k-S-(CHn)m-OH   m,k>0;p,n=0,1,2"""
-    not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
-    match_list = ()
-    for i in range(1, len(not_in_ring_atoms) + 1):
-        for j in range(1, len(not_in_ring_atoms) + 1):
-            query = Chem.MolFromSmarts(
-                '[O;H1;!R;D1]{}-[S;H0;D2;!R]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i, '-[C;H0,H1,H2;!R]' * j))
-            match_list += mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    """OH-(CHp)k-S-(CHn)m-OH"""
+    return _bridged_diol(mol, '[S;H0;D2;!R]')
 
 
 def t_007(mol):
-    """OH-(CHp)k-NHx-(CHn)m-OH   m,k>0;x,p,n=0,1,2"""
-    not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
-    match_list = ()
-    for i in range(1, len(not_in_ring_atoms) + 1):
-        for j in range(1, len(not_in_ring_atoms) + 1):
-            query = Chem.MolFromSmarts(
-                '[O;H1;!R;D1]{}-[N;H0,H1,H2;!R]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i, '-[C;H0,H1,H2;!R]' * j))
-            match_list += mol.GetSubstructMatches(query)
-    return len(match_list), match_list
+    """OH-(CHp)k-NHx-(CHn)m-OH"""
+    return _bridged_diol(mol, '[N;H0,H1,H2;!R]')
 
 
 def t_008(mol):
@@ -2633,7 +2612,7 @@ def t_008(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[C;H0,H1,H2;!R][O;H0;!R;D2]{}-[O;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[C;X4;H0,H1,H2;!R][O;H0;!R;D2]{}-[O;H1;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2643,7 +2622,7 @@ def t_009(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[N;H2;!R;D1]{}-[N;H2;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[N;H2;!R;D1]{}-[N;H2;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2653,7 +2632,7 @@ def t_010(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[N;H0,H1;!R]{}-[N;H2;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[N;H0,H1;!R]{}-[N;H2;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2663,7 +2642,7 @@ def t_011(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[S;H1;!R;D1]{}-[S;H1;!R;D1]'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[S;H1;!R;D1]{}-[S;H1;!R;D1]'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2673,7 +2652,7 @@ def t_012(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(3, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[C;H0;!R;D2](#[N;H0;!R;D1]){}-[C;H0;!R;D2](#[N;H0;!R;D1])'.format('-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[C;H0;!R;D2](#[N;H0;!R;D1]){}-[C;H0;!R;D2](#[N;H0;!R;D1])'.format('-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2685,14 +2664,14 @@ def t_013(mol):
     for i in range(3, len(not_in_ring_atoms) + 1):
         query = Chem.MolFromSmarts(
             '[C;H0;!R;D3](=[O;H0;!R;D1])-[O;H0;!R;D2]{}-[O;H0;!R;D2]-[C;H0;!R;D3](=[O;H0;!R;D1])'.format(
-                '-[C;H0,H1,H2;!R]' * i))
+                '-[C;X4;H0,H1,H2;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_014(mol):
     """aC-(CHn=CHm)cyc (fused rings)   m,n=0,1"""
-    query = Chem.MolFromSmarts('[c;H0;R2;D3]@&-[C;H1,H2;R]@&=[C;H1,H2;R]')
+    query = Chem.MolFromSmarts('[c;H0;R2;D3]@&-[C;H0,H1;R]@&=[C;H0,H1;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2712,8 +2691,8 @@ def t_016(mol):
 
 
 def t_017(mol):
-    """aC-CHncyc (fused rings)   n=0,1,2原文写的0,1应该是不对的"""
-    query = Chem.MolFromSmarts('[c;H0;R2;D3]@&-[C;H0,H1,H2;R]')
+    """aC-CHncyc (fused rings), n=0,1 per Tables S4/S7."""
+    query = Chem.MolFromSmarts('[c;H0;R2;D3]@&-[C;H0,H1;X4;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2723,17 +2702,17 @@ def t_018(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(2, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[c;H0;R;D3]{}-[c;H0;R;D3]'.format('-[C;!R]' * i))
+        query = Chem.MolFromSmarts('[c;H0;R;D3]{}-[c;H0;R;D3]'.format('-[C;X4;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_019(mol):
-    """aC-(CHn)m-CHcyc m>1 n=0,1,2"""
+    """aC-(CHn)m-CHcyc m>0 n=0,1,2"""
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(1, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[c;H0;R;D3]{}-[C;H1;R;D3]'.format('-[C;!R]' * i))
+        query = Chem.MolFromSmarts('[c;H0;R;D3]{}-[C;H1;R;D3]'.format('-[C;X4;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2750,7 +2729,7 @@ def t_021(mol):
     not_in_ring_atoms = [atom for atom in mol.GetAtoms() if not atom.IsInRing()]
     match_list = ()
     for i in range(1, len(not_in_ring_atoms) + 1):
-        query = Chem.MolFromSmarts('[C;H1;R;D3]{}!@&-[C;H1;R;D3]'.format('!@&-[C;H0,H1,H2;!R]' * i))
+        query = Chem.MolFromSmarts('[C;H1;R;D3]{}!@&-[C;H1;R;D3]'.format('!@&-[C;X4;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2771,7 +2750,7 @@ def t_023(mol):
 
 def t_024(mol):
     """aC-CHm-aC (different rings)   m=0,1,2"""
-    query = Chem.MolFromSmarts('[c;H0;R1]-[C;H0,H1,H2;!R]-[c;H0;R1]')
+    query = Chem.MolFromSmarts('[c;H0;R1]-[C;X4;!R]-[c;H0;R1]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2792,7 +2771,7 @@ def t_026(mol):  # todo 芳香性
 
 def t_027(mol):  # todo 芳香性
     """(CHm=C)cyc-CHp-(C=CHn)cyc (different rings)   m,n,p没有限制"""
-    query = Chem.MolFromSmarts('[C;R]=[C;H0;R]-[C;!R]-[C;H0;R]=[C;R]')
+    query = Chem.MolFromSmarts('[C;R]=[C;H0;R]-[C;X4;!R]-[C;H0;R]=[C;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2806,7 +2785,7 @@ def t_028(mol):
 
 def t_029(mol):
     """aC-CHm-CO-aC (different rings)   m=0,1,2"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]-[C;H0,H1,H2;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[c;H0;R;D3]')
+    query = Chem.MolFromSmarts('[c;H0;R;D3]-[C;X4;!R]-[C;H0;!R;D3](=[O;H0;!R;D1])-[c;H0;R;D3]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2838,14 +2817,14 @@ def t_033(mol):
     match_list = ()
     for i in range(1, len(not_in_ring_atoms) + 1):
         query = Chem.MolFromSmarts(
-            '[c;H0;R;D3]-[C;H0;!R;D3](=[O;H0;!R;D1]){}-[C;H0;!R;D3](=[O;H0;!R;D1])-[c;H0;R;D3]'.format('-[C;H0,H1,H2;!R]' * i))
+            '[c;H0;R;D3]-[C;H0;!R;D3](=[O;H0;!R;D1]){}-[C;H0;!R;D3](=[O;H0;!R;D1])-[c;H0;R;D3]'.format('-[C;X4;!R]' * i))
         match_list += mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_034(mol):
     """aC-CO-CHn,cyc (different rings)   n=0,1"""
-    query = Chem.MolFromSmarts('[c;H0;R1;D3]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H0,H1;R]')
+    query = Chem.MolFromSmarts('[c;H0;R1;D3]-[C;H0;!R;D3](=[O;H0;!R;D1])-[C;H0,H1;X4;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2928,22 +2907,21 @@ def t_044(mol):
 
 def t_045(mol):
     """aC-(N=CHn)cyc (fused rings)   n=0,1"""
-    # query = Chem.MolFromSmarts('[c][c;H0;R2]([c])-[N;H0;D2;R1]=[C;H0,H1;R]')
-    query = Chem.MolFromSmarts('[c;H0;R;D3]@[n,N;H0;R;D2]@,=,:[c,C;R]')
+    query = Chem.MolFromSmarts('[c;H0;R2;D3]@[n,N;H0;R;D2]=,:;@[c,C;H0,H1;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_046(mol):
-    """aC-(N=CHn)cyc (fused rings)   n=0,1"""
-    query = Chem.MolFromSmarts('[c;H0;R2;D3]@,=,:[c,C;H0,H1;R]@,=,:[n,N;H0;D2;R]')
+    """aC-(CHn=N)cyc (fused rings)   n=0,1"""
+    query = Chem.MolFromSmarts('[c;H0;R2;D3]@[c,C;H0,H1;R]=,:;@[n,N;H0;D2;R]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_047(mol):
     """aC-O-CHn-aC (different rings)   n=0,1,2"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]!@,-[O;H0;!R;D2]!@,-[C;H0,H1,H2;!R]!@,-[c;H0;R;D3]')
+    query = Chem.MolFromSmarts('[c;H0;R;D3]-[O;H0;!R;D2]-[C;X4;!R]-[c;H0;R;D3]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2957,7 +2935,7 @@ def t_048(mol):
 
 def t_049(mol):
     """aC-CHn-O-CHm-aC (different rings)   m,n=0,1,2"""
-    query = Chem.MolFromSmarts('[c;H0;R;D3]-[C;H0,H1,H2;!R]-[O;H0;!R;D2]-[C;H0,H1,H2;!R]-[c;H0;R;D3]')
+    query = Chem.MolFromSmarts('[c;H0;R;D3]-[C;X4;!R]-[O;H0;!R;D2]-[C;X4;!R]-[c;H0;R;D3]')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -2969,23 +2947,29 @@ def t_050(mol):
     return len(match_list), match_list
 
 
+# Count a ring, not a fusion atom (Table 6). Recursive SMARTS constrain
+# the adjacent aromatic ring without consuming its atoms in overlap tests.
+_FUSION_C = '[c;R2;$([c](:a)(:a):a)]'
+_FUSED_EDGE = f'{_FUSION_C}1:{_FUSION_C}'
+
+
 def t_051(mol):
     """AROMFUSED[2]"""
-    query = Chem.MolFromSmarts('[c]:[c;R2](:[c]):[c]')
+    query = Chem.MolFromSmarts(_FUSED_EDGE + ':[cH]:[cH]:[cH]:[cH]:1')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_052(mol):
     """AROMFUSED[2]s1"""
-    query = Chem.MolFromSmarts('[c;R2]([c;H1]):[c;R2]([c;H1])c([C,O,N,P,S,F,Cl,Br,I])[c;H1][c;H1][c;H1]')
+    query = Chem.MolFromSmarts(_FUSED_EDGE + ':c(!@[*]):[cH]:[cH]:[cH]:1')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
 
 def t_053(mol):
     """AROMFUSED[2]s2"""
-    query = Chem.MolFromSmarts('[*]!@[c]1[c;H1][c;R2]([c])[c;R2]([c])[c;H1][c;H1]1')
+    query = Chem.MolFromSmarts(_FUSED_EDGE + ':[cH]:c(!@[*]):[cH]:[cH]:1')
     match_list = mol.GetSubstructMatches(query)
     return len(match_list), match_list
 
@@ -3138,11 +3122,23 @@ def t_074(mol):
 
 
 class Counter:
-    """
-    A class for counting number of different groups in molecule.
-    """
-    def __init__(self):
+    """Count MG groups. Use 'legacy' only to reproduce 3.0.0 model inputs."""
+
+    def __init__(self, *, fingerprint_version="current"):
+        if fingerprint_version not in ("current", "legacy"):
+            raise ValueError("fingerprint_version must be 'current' or 'legacy'.")
+        self._fingerprint_version = fingerprint_version
         self.loader = Loader()
+        self.result = None
+        if fingerprint_version == "legacy":
+            from groupy._legacy_fingerprint import legacy_rules
+
+            first, second, third = legacy_rules()
+            self.f_order_group_function, self.f_order_group_function_order = first
+            self.s_order_group_function, self.s_order_group_function_order = second
+            self.t_order_group_function, self.t_order_group_function_order = third
+            self.init_result = {rule.__name__: 0 for rules, _ in (first, second, third) for rule in rules}
+            return
 
         self.init_result = {
             'f_001': 0, 'f_002': 0, 'f_003': 0, 'f_004': 0, 'f_005': 0, 'f_006': 0, 'f_007': 0, 'f_008': 0, 'f_009': 0,
@@ -3197,8 +3193,6 @@ class Counter:
             't_064': 0, 't_065': 0, 't_066': 0, 't_067': 0, 't_068': 0, 't_069': 0, 't_070': 0, 't_071': 0, 't_072': 0,
             't_073': 0, 't_074': 0,
         }
-        self.result = None
-
         self.f_order_group_function = \
             [
                 f_001, f_002, f_003, f_004, f_005, f_006, f_007, f_008, f_009, f_010, f_011, f_012, f_013, f_014, f_015,
@@ -3239,6 +3233,11 @@ class Counter:
             ]
         self.f_order_group_function_order, self.s_order_group_function_order, self.t_order_group_function_order = self.loader.load_group_order()
 
+    @property
+    def fingerprint_version(self):
+        """The selected rule set, fixed for the lifetime of this counter."""
+        return self._fingerprint_version
+
     def count_a_mol(self, mol, clear_mode=False, add_note=False, add_smiles=False, raise_on_error=False):
         """
         Counting number of different groups of a molecule.
@@ -3252,6 +3251,8 @@ class Counter:
         init_smi = mol
         try:
             mol = ensure_mol(mol)
+            if self.fingerprint_version != "legacy":
+                mol = Chem.RemoveHs(mol)
             self.result = self.init_result.copy()
             if add_note:
                 # self.result['note'] = ''
@@ -3363,15 +3364,18 @@ class Counter:
         """
         return self.count_mols_mpi(*args, **kwargs)
 
-    def get_group_fingerprint(self, mol):
+    def get_group_fingerprint(self, mol, *, strict=False):
         """
         Getting group style fingerprint of a molecule. In fact, this method just call Counter.count_a_mol() and convert its result to a list.
         If users want to get fingerprint of a batch of molecules, they can use Counter.count_mols() or Counter.count_mols_mpi().
         :param mol: instance of rdkit.Chem.rdchem.Mol or SMILES str which will be converter to rdkit.Chem.rdchem.Mol automatically.
+        :param strict: reject invalid SMILES and unassigned atoms instead of returning fallback features.
         :return: list. e.g. [1,2,0,0,.....]
         """
-        count_result = self.count_a_mol(mol=mol, clear_mode=False, add_note=False)
-        return [value for key, value in count_result.items()]
+        count_result = self.count_a_mol(mol=mol, raise_on_error=strict)
+        if strict and count_result["f_218"]:
+            raise ValueError("Unassigned first-order atoms (f_218).")
+        return list(count_result.values())
 
     def count_1st_order_groups(self, mol, add_note=False):
         """
@@ -3390,10 +3394,9 @@ class Counter:
                 # early stop 统计第一顺序基团时，当所有原子都被使用后提前停止
                 break
 
-        if used_atoms_index != atoms_index:
-            warning = 'WARING: For {}, The first order groups do not cover the whole molecule! The results may not be reliable!'.format(
-                Chem.MolToSmiles(mol))
-            print(warning)
+        if used_atoms_index != atoms_index or self.result['f_218']:
+            warning = 'WARNING: Unassigned atoms (f_218) in {}.'.format(Chem.MolToSmiles(mol))
+            logger.warning(warning)
             if add_note:
                 if self.result.get('note', 0):
                     self.result['note'] += '\t'
@@ -3402,41 +3405,42 @@ class Counter:
                     self.result['note'] = warning
         return None
 
+    def _count_higher_order_groups(self, mol, functions, order):
+        if self.fingerprint_version == "legacy":
+            # 3.0.0 never removed earlier matches when a larger one arrived.
+            accepted = []
+            for index in order:
+                function = functions[index]
+                _, matches = function(mol)
+                for match in matches:
+                    atoms = frozenset(match)
+                    if not any(atoms <= used for used in accepted):
+                        accepted.append(atoms)
+                        self.result[function.__name__] += 1
+            return
+
+        # MG groups may partially overlap. Keep maximal atom sets, using
+        # workbook priority only to break ties between identical matches.
+        candidates = {}
+        for index in order:
+            function = functions[index]
+            _, matches = function(mol)
+            for match in matches:
+                candidates.setdefault(frozenset(match), function.__name__)
+
+        accepted = []
+        for atoms in sorted(candidates, key=len, reverse=True):
+            if not any(atoms < used for used in accepted):
+                accepted.append(atoms)
+                self.result[candidates[atoms]] += 1
+
     def count_2nd_order_groups(self, mol):
-        """
-        counting number of 2nd order groups. In general, users do not need to use this method since this method will be called when Counter.count_a_mol, Counter.count_mols, Counter.count_mols_mpi are called.
-        """
-        s_order_group_in_mol = []
-        for function_index in self.s_order_group_function_order:
-            function = self.s_order_group_function[function_index]
-            _, tuple_of_match_tuples = function(mol)
-            for matched_index in tuple_of_match_tuples:
-                matched_index = set(matched_index)
-                for used in s_order_group_in_mol:  # for else 语句
-                    if matched_index.issubset(used):
-                        break
-                else:
-                    s_order_group_in_mol.append(matched_index)
-                    self.result[function.__name__] += 1
-        return None
+        """Count nonredundant second-order fragments."""
+        self._count_higher_order_groups(mol, self.s_order_group_function, self.s_order_group_function_order)
 
     def count_3rd_order_groups(self, mol):
-        """
-        counting number of 3rd order groups. In general, users do not need to use this method since this method will be called when Counter.count_a_mol, Counter.count_mols, Counter.count_mols_mpi are called.
-        """
-        t_order_group_in_mol = []
-        for function_index in self.t_order_group_function_order:
-            function = self.t_order_group_function[function_index]
-            _, tuple_of_match_tuples = function(mol)
-            for matched_index in tuple_of_match_tuples:
-                matched_index = set(matched_index)
-                for used in t_order_group_in_mol:  # for else 语句
-                    if matched_index.issubset(used):
-                        break
-                else:
-                    t_order_group_in_mol.append(matched_index)
-                    self.result[function.__name__] += 1
-        return None
+        """Count nonredundant third-order fragments."""
+        self._count_higher_order_groups(mol, self.t_order_group_function, self.t_order_group_function_order)
 
 
 # if __name__ == '__main__':

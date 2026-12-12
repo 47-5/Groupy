@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from groupy.chem import ensure_mol
-from groupy.api import calculate_smiles, count_smiles
+from groupy.api import calculate_many_smiles, count_many_smiles
 from groupy.io import load_smiles_file, write_records_csv
 
 INSTALL_HINT = (
@@ -29,16 +29,13 @@ def calculate_records(
     *,
     parameter_type: str = "step_wise",
     check_hydrocarbon: bool = True,
+    extended: bool = False,
 ) -> list[dict[str, Any]]:
     """Calculate properties for a list of SMILES strings."""
-    return [
-        calculate_smiles(
-            smiles,
-            parameter_type=parameter_type,
-            check_hydrocarbon=check_hydrocarbon,
-        )
-        for smiles in smiles_values
-    ]
+    return calculate_many_smiles(
+        smiles_values, parameter_type=parameter_type,
+        check_hydrocarbon=check_hydrocarbon, extended=extended,
+    )
 
 
 def count_records(
@@ -46,16 +43,13 @@ def count_records(
     *,
     include_zero: bool = False,
     include_smiles: bool = True,
+    fingerprint_version: str = "current",
 ) -> list[dict[str, Any]]:
     """Count groups for a list of SMILES strings."""
-    return [
-        count_smiles(
-            smiles,
-            include_zero=include_zero,
-            include_smiles=include_smiles,
-        )
-        for smiles in smiles_values
-    ]
+    return count_many_smiles(
+        smiles_values, include_zero=include_zero, include_smiles=include_smiles,
+        fingerprint_version=fingerprint_version,
+    )
 
 
 def load_smiles_text(path: str | Path) -> str:
@@ -126,6 +120,7 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             self._records: list[dict[str, Any]] = []
             self._record_smiles_values: list[str] = []
             self._pending_smiles_values: list[str] = []
+            self._export_name = "groupy_results.csv"
             self._structure_pixmap = None
             self._worker = None
             self._worker_thread = None
@@ -198,6 +193,20 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             self.check_hydrocarbon_box.setChecked(True)
             options_layout.addWidget(self.check_hydrocarbon_box)
 
+            self.extended_box = QtWidgets.QCheckBox("Extended MG")
+            self.extended_box.setToolTip("Additional properties and available simultaneous Tb intervals")
+            options_layout.addWidget(self.extended_box)
+            options_layout.addStretch(1)
+
+            options_layout = QtWidgets.QHBoxLayout()
+            work_layout.addLayout(options_layout)
+            options_layout.addWidget(QtWidgets.QLabel("Fingerprint"))
+            self.fingerprint_combo = QtWidgets.QComboBox()
+            self.fingerprint_combo.addItem("Current", "current")
+            self.fingerprint_combo.addItem("Legacy (3.0.0)", "legacy")
+            self.fingerprint_combo.setToolTip("Count Groups only. Properties always use current rules.")
+            options_layout.addWidget(self.fingerprint_combo)
+
             self.include_zero_box = QtWidgets.QCheckBox("Show zero groups")
             options_layout.addWidget(self.include_zero_box)
 
@@ -236,6 +245,8 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
                 self.smiles_input,
                 self.parameter_type_combo,
                 self.check_hydrocarbon_box,
+                self.extended_box,
+                self.fingerprint_combo,
                 self.include_zero_box,
                 self.include_smiles_box,
             ]
@@ -256,30 +267,36 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
         def _calculate_properties(self) -> None:
             parameter_type = self.parameter_type_combo.currentData()
             check_hydrocarbon = self.check_hydrocarbon_box.isChecked()
+            extended = self.extended_box.isChecked()
             self._start_worker(
                 lambda smiles_values: calculate_records(
                     smiles_values,
                     parameter_type=parameter_type,
                     check_hydrocarbon=check_hydrocarbon,
+                    extended=extended,
                 ),
-                "Calculated properties",
+                "Calculated properties (current)",
                 "Calculating properties...",
             )
 
         def _count_groups(self) -> None:
             include_zero = self.include_zero_box.isChecked()
             include_smiles = self.include_smiles_box.isChecked()
+            version = self.fingerprint_combo.currentData()
             self._start_worker(
                 lambda smiles_values: count_records(
                     smiles_values,
                     include_zero=include_zero,
                     include_smiles=include_smiles,
+                    fingerprint_version=version,
                 ),
-                "Counted groups",
+                f"Counted groups ({version})",
                 "Counting groups...",
+                export_name=f"groupy_counts_{version}.csv",
             )
 
-        def _start_worker(self, operation, done_message: str, progress_message: str) -> None:
+        def _start_worker(self, operation, done_message: str, progress_message: str,
+                          *, export_name: str = "groupy_results.csv") -> None:
             if self._worker_thread is not None:
                 return
             try:
@@ -289,6 +306,7 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
                 return
 
             self._pending_smiles_values = smiles_values
+            self._pending_export_name = export_name
             self._set_busy(True, progress_message)
             thread = QtCore.QThread(self)
             worker = BatchWorker(smiles_values, operation, done_message)
@@ -309,6 +327,7 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             thread.start()
 
         def _finish_worker(self, records: list[dict[str, Any]], message: str) -> None:
+            self._export_name = self._pending_export_name
             self._set_busy(False)
             self._show_records(records, message)
 
@@ -343,11 +362,20 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             for row_index, record in enumerate(records):
                 for column_index, column in enumerate(columns):
                     value = record.get(column, "")
-                    item = QtWidgets.QTableWidgetItem("" if value is None else str(value))
+                    item = QtWidgets.QTableWidgetItem()
+                    item.setData(QtCore.Qt.DisplayRole, "" if value is None else value)
+                    if column_index == 0:
+                        item.setData(QtCore.Qt.UserRole, row_index)
+                    if column in ("note", "error") and value:
+                        item.setToolTip(str(value))
                     item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable)
                     self.result_table.setItem(row_index, column_index, item)
 
             self.result_table.resizeColumnsToContents()
+            for name in ("note", "error"):
+                if name in columns:
+                    column = columns.index(name)
+                    self.result_table.setColumnWidth(column, min(280, self.result_table.columnWidth(column)))
             self.result_table.setSortingEnabled(True)
             self.export_button.setEnabled(bool(records))
             if records:
@@ -382,7 +410,7 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             path, _ = QtWidgets.QFileDialog.getSaveFileName(
                 self,
                 "Export CSV",
-                str(Path.cwd() / "groupy_results.csv"),
+                str(Path.cwd() / self._export_name),
                 "CSV files (*.csv)",
             )
             if not path:
@@ -408,8 +436,11 @@ def _create_main_window(QtCore: Any, QtGui: Any, QtWidgets: Any):
             self._preview_record(selected_rows[0].row())
 
         def _preview_record(self, row: int) -> None:
-            if row < 0 or row >= len(self._records):
+            # Sorting changes the visible row, not the order of the input records.
+            first = self.result_table.item(row, 0)
+            if first is None:
                 return
+            row = first.data(QtCore.Qt.UserRole)
             smiles = _record_smiles(self._records[row])
             if smiles is None and row < len(self._record_smiles_values):
                 smiles = self._record_smiles_values[row]
@@ -462,6 +493,6 @@ def _record_columns(records: list[dict[str, Any]]) -> list[str]:
 def _record_smiles(record: dict[str, Any]) -> str | None:
     for key in ("smiles", "note"):
         value = record.get(key)
-        if isinstance(value, str) and value:
+        if isinstance(value, str) and value.strip():
             return value.split()[0]
     return None

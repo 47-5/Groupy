@@ -18,10 +18,14 @@ def count_smiles(
     include_zero: bool = False,
     include_smiles: bool = True,
     counter: Counter | None = None,
+    fingerprint_version: str | None = None,
 ) -> dict[str, Any]:
-    """Count molecular groups for one SMILES string."""
-    active_counter = counter or Counter()
-    return active_counter.count_a_mol(
+    """Use current counts by default, or inherit the supplied counter's version."""
+    if counter is None:
+        counter = Counter(fingerprint_version="current" if fingerprint_version is None else fingerprint_version)
+    elif fingerprint_version is not None and counter.fingerprint_version != fingerprint_version:
+        raise ValueError("fingerprint_version conflicts with the supplied counter.")
+    return counter.count_a_mol(
         smiles,
         clear_mode=not include_zero,
         add_smiles=include_smiles,
@@ -33,9 +37,10 @@ def count_many_smiles(
     *,
     include_zero: bool = False,
     include_smiles: bool = True,
+    fingerprint_version: str = "current",
 ) -> list[dict[str, Any]]:
-    """Count molecular groups for many SMILES strings."""
-    counter = Counter()
+    """Count a batch with one rule set: current or legacy (Groupy 3.0.0)."""
+    counter = Counter(fingerprint_version=fingerprint_version)
     return [
         count_smiles(
             smiles,
@@ -53,13 +58,15 @@ def calculate_smiles(
     check_hydrocarbon: bool = True,
     parameter_type: str = "step_wise",
     calculator: Calculator | None = None,
+    extended: bool = False,
 ) -> dict[str, Any]:
-    """Calculate properties for one SMILES string."""
+    """Calculate properties, optionally including the extended MG columns."""
     active_calculator = calculator or Calculator()
     return active_calculator.calculate_a_mol(
         smiles,
         check_hydrocarbon=check_hydrocarbon,
         parameter_type=parameter_type,
+        extended=extended,
     )
 
 
@@ -68,6 +75,7 @@ def calculate_many_smiles(
     *,
     check_hydrocarbon: bool = True,
     parameter_type: str = "step_wise",
+    extended: bool = False,
 ) -> list[dict[str, Any]]:
     """Calculate properties for many SMILES strings."""
     calculator = Calculator()
@@ -77,6 +85,7 @@ def calculate_many_smiles(
             check_hydrocarbon=check_hydrocarbon,
             parameter_type=parameter_type,
             calculator=calculator,
+            extended=extended,
         )
         for smiles in smiles_values
     ]

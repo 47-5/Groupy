@@ -8,9 +8,11 @@ from joblib import Parallel, delayed
 
 from groupy.chem import ensure_mol
 from groupy.exceptions import InvalidSmilesError
+from groupy.gc_properties import EXTENDED_COLUMNS, contribution_sum, extended_properties, missing_coefficients
 from groupy.gp_loader import Loader
 from groupy.gp_counter import Counter
 from groupy.io import load_smiles_file, write_text_lines
+from groupy.uncertainty import TB_INTERVAL_COLUMNS, available_tb_interval
 
 logger = logging.getLogger(__name__)
 
@@ -21,28 +23,51 @@ def _report_progress(message, verbose):
         print(message)
 
 
-def _failed_calculation_result(smiles, error):
-    return {'smiles': smiles,
-            'molar_mass': '?',
-            'flash_point/K': '?',
-            'Tm/K': '?', 'Tb/K': '?', 'Tc/K': '?',
-            'Pc/bar': '?', 'Vc/(cm3/mol)': '?',
-            'density/(g/cm3)': '?',
-            'delta_G/(KJ/mol)': '?',
-            'delta_Hf/(KJ/mol)': '?',
-            'delta_Hvap/(KJ/mol)': '?',
-            'delta_Hfus/(KJ/mol)': '?',
-            'molar_volume/(cm3/mol)(default298K)': '?',
-            'delta_Hc/(KJ/mol)': '?',
-            'mass_calorific_value_h/(MJ/kg)': '?',
-            'ISP': '?',
-            'note': 'There must be something wrong with this SMILES',
-            'error': error}
+def _temperature(counts, parameters, key):
+    total = contribution_sum(counts, parameters, key)
+    if total <= 1:
+        return None
+    return round(parameters[1][key + "0"] * log(total), 3)
+
+
+_BASE_COLUMNS = {
+    "Fp": "flash_point/K",
+    "Tm": "Tm/K",
+    "Tb": "Tb/K",
+    "Tc": "Tc/K",
+    "Pc": "Pc/bar",
+    "Vc": "Vc/(cm3/mol)",
+    "Gf": "delta_G/(KJ/mol)",
+    "Hf": "delta_Hf/(KJ/mol)",
+    "Hv": "delta_Hvap/(KJ/mol)",
+    "Hfus": "delta_Hfus/(KJ/mol)",
+    "Vm": "molar_volume/(cm3/mol)(default298K)",
+}
+
+
+def _failed_calculation_result(smiles, error, extended=False):
+    result = {"smiles": smiles, "molar_mass": "?"}
+    for key, column in _BASE_COLUMNS.items():
+        result[column] = "?"
+        if key == "Vc":
+            result["density/(g/cm3)"] = "?"
+    result.update({
+        "delta_Hc/(KJ/mol)": "?",
+        "mass_calorific_value_h/(MJ/kg)": "?",
+        "ISP": "?",
+    })
+    if extended:
+        result.update(dict.fromkeys(EXTENDED_COLUMNS.values(), "?"))
+        result.update(dict.fromkeys(TB_INTERVAL_COLUMNS, "?"))
+    result["note"] = "Calculation failed"
+    result["error"] = error
+    return result
 
 
 class Calculator:
     """
-    A Class for calculating properties of given molecules based on the group contribution method
+    Calculate MG properties. Use calculate_a_mol for validated predictions:
+    individual formula methods assume the caller has checked coefficient coverage.
     """
     def __init__(self):
         self.loader = Loader()
@@ -55,201 +80,65 @@ class Calculator:
 
     @staticmethod
     def Tm(group_number, parameters):
-        """
-        Calculating the freezing (melting) point. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:  # 这样写是取了字典的键
-            right_side_eq += group_number[i] * parameters[i]['Tm']
-        Tm = parameters[1]['Tm0'] * log(max(right_side_eq, 1.0))   # 这里的1.0是为了上计算结果小于0K的都设置为0K
-        return round(Tm, 3)
+        """Melting point (K), or None for nonphysical model output."""
+        return _temperature(group_number, parameters, "Tm")
 
     @staticmethod
     def Tb(group_number, parameters):
-        """
-        Calculating the boiling point. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Tb']
-        Tb = parameters[1]['Tb0'] * log(max(right_side_eq, 1.0))  # 这里的1.0是为了上计算结果小于0K的都设置为0K
-        return round(Tb, 3)
+        """Normal boiling point (K), or None for nonphysical model output."""
+        return _temperature(group_number, parameters, "Tb")
 
     @staticmethod
     def Tc(group_number, parameters):
-        """
-        Calculating the critical temperature. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Tc']
-        Tc = parameters[1]['Tc0'] * log(max(right_side_eq, 1.0))  # 这里的1.0是为了上计算结果小于0K的都设置为0K
-        return round(Tc, 3)
+        """Critical temperature (K), or None for nonphysical model output."""
+        return _temperature(group_number, parameters, "Tc")
 
     @staticmethod
     def Pc(group_number, parameters):
-        """
-        Calculating the critical pressure. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Pc']
-        Pc = parameters[1]['Pc1'] + (right_side_eq + parameters[1]['Pc2']) ** -2
-        return round(Pc, 4)
+        """Critical pressure (bar); the inverse square root must be positive."""
+        denominator = contribution_sum(group_number, parameters, "Pc") + parameters[1]["Pc2"]
+        if denominator <= 0:
+            return None
+        return round(parameters[1]["Pc1"] + denominator ** -2, 4)
 
     @staticmethod
     def Vc(group_number, parameters):
-        """
-        Calculating the critical volume. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Vc']
-        Vc = parameters[1]['Vc0'] + right_side_eq
-        return round(Vc, 2)
+        """Critical volume (cm3/mol)."""
+        return round(parameters[1]["Vc0"] + contribution_sum(group_number, parameters, "Vc"), 2)
 
     @staticmethod
     def delta_Gf(group_number, parameters):
-        """
-        Calculating the Gibbs free energy. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Gf']
-        delta_Gf = parameters[1]['Gf0'] + right_side_eq
-        return round(delta_Gf, 3)
+        """Gibbs energy of formation (kJ/mol)."""
+        return round(parameters[1]["Gf0"] + contribution_sum(group_number, parameters, "Gf"), 3)
 
     @staticmethod
     def delta_Hf(group_number, parameters):
-        """
-        Calculating the enthalpy of formation. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Hf']
-        delta_Hf = parameters[1]['Hf0'] + right_side_eq
-        return round(delta_Hf, 3)
+        """Enthalpy of formation (kJ/mol)."""
+        return round(parameters[1]["Hf0"] + contribution_sum(group_number, parameters, "Hf"), 3)
 
     @staticmethod
     def delta_Hv(group_number, parameters):
-        """
-        Calculating the enthalpy of vaporization. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Hv']
-        delta_Hv = parameters[1]['Hv0'] + right_side_eq
-        return round(delta_Hv, 3)
+        """Enthalpy of vaporization at 298 K (kJ/mol)."""
+        return round(parameters[1]["Hv0"] + contribution_sum(group_number, parameters, "Hv"), 3)
 
     @staticmethod
     def delta_Hfus(group_number, parameters):
-        """
-        Calculating the enthalpy of fusion. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Hfus']
-        delta_Hfus = parameters[1]['Hfus0'] + right_side_eq
-        return round(delta_Hfus, 3)
+        """Enthalpy of fusion (kJ/mol)."""
+        return round(parameters[1]["Hfus0"] + contribution_sum(group_number, parameters, "Hfus"), 3)
 
     @staticmethod
     def flash_point(group_number, parameters):
-        """
-        Calculating the flash point. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Fp']
-        Fp = parameters[1]['Fp0'] + right_side_eq
-        return round(Fp, 3)
+        """Flash point (K)."""
+        return round(parameters[1]["Fp0"] + contribution_sum(group_number, parameters, "Fp"), 3)
 
     @staticmethod
     def molar_volume(group_number, parameters):
-        """
-        Calculating the liquid molar volume. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        :param group_number: number of different groups in a given molecule.
-        In general, users can use the result of groupy.gp_counter.Counter.count_a_mol()
-        :param parameters: parameters used in group contribution method.
-        In general, users can use internal data of groupy that can be loaded by groupy.gp_loader.Loader
-        :return: float
-        """
-        right_side_eq = 0.00
-        for i in group_number:
-            right_side_eq += group_number[i] * parameters[i]['Vm']
-        Vm = parameters[1]['Vm0'] + right_side_eq
-        return round(Vm, 3)
+        """Return the unrounded liquid molar volume in L/mol. Records use cm3/mol."""
+        return parameters[1]["Vm0"] + contribution_sum(group_number, parameters, "Vm")
 
     @staticmethod
     def density(molar_mass, Vm):
-        """
-        Calculating the density. When user call Calculator.calculate_a_mol(), this method will be called automatically.
-        In general, users do not need to call this function themselves.
-        density = Mw / molar volume
-        :param molar_mass: molar mass.
-        :param Vm: molar volume.
-        :return: float
-        """
+        """Density (g/cm3) from mass in g/mol and volume in L/mol."""
         return round(molar_mass / (1000 * Vm), 3)
 
     @staticmethod
@@ -344,14 +233,10 @@ class Calculator:
         :param mol: instance of rdkit.Chem.rdchem.Mol
         :return: bool
         """
-        if self.C_number(mol) == len(mol.GetAtoms()):
-            return True
-        else:
-            return False
-
+        return self.C_number(mol) > 0 and all(atom.GetAtomicNum() in (1, 6) for atom in mol.GetAtoms())
 
     def calculate_a_mol(self, mol, parameter_type='step_wise', check_hydrocarbon=True, debug=False,
-                        raise_on_error=False):
+                        raise_on_error=False, *, extended=False):
         """
         Calculating properties of a molecule.
         :param mol: instance of rdkit.Chem.rdchem.Mol or SMILES str which will be converter to rdkit.Chem.rdchem.Mol automatically.
@@ -360,6 +245,7 @@ class Calculator:
         If the molecule is not hydrocarbon, Calculator will not calculate delta_Hc, q and ISP. If set to False, Calculator will calculate these properties no matter whether the molecule is hydrocarbon.
         Default=True.
         :param raise_on_error: if True, re-raise expected input/calculation errors instead of returning placeholders.
+        :param extended: include additional MG properties from Tables 2 and S1.
         :return: dict like {'smiles': init_smi,
                     'molar_mass': value,
                     'flash_point/K': value,
@@ -382,76 +268,67 @@ class Calculator:
 
         try:
             mol = ensure_mol(mol)
-            group_number = self.counter.count_a_mol(mol, clear_mode=True, add_note=True)
-            if group_number.get('note', ''):
-                counter_note = group_number['note']
-                del group_number['note']
-            else:
-                counter_note = ''
-
-            if parameter_type == 'step_wise':
-                parameters = self.parameters_step_wise
-            elif parameter_type == 'simultaneous':
-                parameters = self.parameters_simultaneous
-
+            if len(Chem.GetMolFrags(mol)) != 1:
+                raise ValueError("The MG model requires one connected molecule.")
+            counts = self.counter.count_a_mol(mol, clear_mode=True, raise_on_error=True)
+            if not counts or counts.get("f_218"):
+                raise ValueError("Unassigned first-order atoms (f_218); no MG prediction available.")
             if debug:
-                print(group_number)
-                # print(parameters)
-            Tm = self.Tm(group_number=group_number, parameters=parameters)
-            Tb = self.Tb(group_number=group_number, parameters=parameters)
-            Tc = self.Tc(group_number=group_number, parameters=parameters)
-            Pc = self.Pc(group_number=group_number, parameters=parameters)
-            Vc = self.Vc(group_number=group_number, parameters=parameters)
-            delta_Gf = self.delta_Gf(group_number=group_number, parameters=parameters)
-            delta_Hf = self.delta_Hf(group_number=group_number, parameters=parameters)
-            delta_Hv = self.delta_Hv(group_number=group_number, parameters=parameters)
-            delta_Hfus = self.delta_Hfus(group_number=group_number, parameters=parameters)
-            C_number = self.C_number(mol)
-            H_number = self.H_number(mol)
-            molar_mass = self.molar_mass(mol)
-            flash_point = self.flash_point(group_number=group_number, parameters=parameters)
-            molar_volume = self.molar_volume(group_number=group_number, parameters=parameters)
-            density = self.density(molar_mass=molar_mass, Vm=molar_volume)
-            if check_hydrocarbon:
-                if self.is_hydrocarbon(mol):
-                    delta_Hc = self.delta_Hc(C_number=C_number, H_number=H_number, delta_Hf=delta_Hf)
-                    q = self.q(delta_Hc=delta_Hc, molar_mass=molar_mass)
-                    isp = self.isp(C_number=C_number, H_number=H_number, q=q)
-                else:
-                    delta_Hc = None
-                    q = None
-                    isp = None
-            else:
-                delta_Hc = self.delta_Hc(C_number=C_number, H_number=H_number, delta_Hf=delta_Hf)
-                q = self.q(delta_Hc=delta_Hc, molar_mass=molar_mass)
-                isp = self.isp(C_number=C_number, H_number=H_number, q=q)
+                print(counts)
+            parameters = (self.parameters_step_wise if parameter_type == "step_wise"
+                          else self.parameters_simultaneous)
+            missing = missing_coefficients(counts, parameters, parameter_type, _BASE_COLUMNS)
+            warnings = [f"Missing {key}: {','.join(groups)}" for key, groups in missing.items()]
+            methods = {
+                "Fp": self.flash_point, "Tm": self.Tm, "Tb": self.Tb, "Tc": self.Tc,
+                "Pc": self.Pc, "Vc": self.Vc, "Gf": self.delta_Gf, "Hf": self.delta_Hf,
+                "Hv": self.delta_Hv, "Hfus": self.delta_Hfus, "Vm": self.molar_volume,
+            }
+            values = {}
+            for key, method in methods.items():
+                if key in missing:
+                    values[key] = None
+                    continue
+                value = method(counts, parameters)
+                if value is None or (key in ("Vm", "Vc", "Fp") and value <= 0):
+                    warnings.append(f"{key} outside model domain")
+                    value = None
+                values[key] = value
+
             smiles = self.smiles(mol)
+            mass = self.molar_mass(mol)
+            volume = values["Vm"]
+            if volume is not None:
+                values["Vm"] = round(1000 * volume, 3)
+            result = {"smiles": smiles, "molar_mass": mass}
+            for key, column in _BASE_COLUMNS.items():
+                result[column] = values[key]
+                if key == "Vc":
+                    result["density/(g/cm3)"] = self.density(mass, volume) if volume is not None else None
 
-
-            return {'smiles': smiles,
-                    'molar_mass': molar_mass,
-                    'flash_point/K': flash_point,
-                    'Tm/K': Tm, 'Tb/K': Tb, 'Tc/K': Tc,
-                    'Pc/bar': Pc, 'Vc/(cm3/mol)': Vc,
-                    'density/(g/cm3)': density,
-                    'delta_G/(KJ/mol)': delta_Gf,
-                    'delta_Hf/(KJ/mol)': delta_Hf,
-                    'delta_Hvap/(KJ/mol)': delta_Hv,
-                    'delta_Hfus/(KJ/mol)': delta_Hfus,
-                    'molar_volume/(cm3/mol)(default298K)': molar_volume,
-                    'delta_Hc/(KJ/mol)': delta_Hc,
-                    'mass_calorific_value_h/(MJ/kg)': q,
-                    'ISP': isp,
-                    'note': counter_note + ' at 298K'}
+            delta_Hc = q = isp = None
+            if values["Hf"] is not None and (not check_hydrocarbon or self.is_hydrocarbon(mol)):
+                carbon, hydrogen = self.C_number(mol), self.H_number(mol)
+                if carbon:
+                    delta_Hc = self.delta_Hc(carbon, hydrogen, values["Hf"])
+                    q = self.q(delta_Hc, mass)
+                    isp = self.isp(carbon, hydrogen, q)
+            result.update({"delta_Hc/(KJ/mol)": delta_Hc, "mass_calorific_value_h/(MJ/kg)": q, "ISP": isp})
+            if extended:
+                result.update(extended_properties(counts, parameters, parameter_type, warnings))
+                result.update(available_tb_interval(counts, parameters, parameter_type, values["Tb"], warnings))
+            note = smiles if extended else smiles + " at 298K"
+            result["note"] = "; ".join([note, *warnings])
+            return result
         except (InvalidSmilesError, TypeError, ValueError, KeyError, AttributeError, ArithmeticError) as exc:
             if raise_on_error:
                 raise
             logger.warning("Failed to calculate properties for %r: %s", init_smi, exc)
-            return _failed_calculation_result(init_smi, str(exc))
+            return _failed_calculation_result(init_smi, str(exc), extended)
 
     def calculate_mols(self, smiles_file_path, properties_file_path='gp_3x_result.csv',
                        check_hydrocarbon=True, parameter_type='step_wise',
-                       error_file_path=None, verbose=True, continue_on_error=True):
+                       error_file_path=None, verbose=True, continue_on_error=True, *, extended=False):
         """
         Calculating properties of a batch of molecules.
         :param smiles_file_path: path of the file(.txt, .xlsx, .csv) in which saved SMILES.
@@ -486,6 +363,7 @@ class Calculator:
                 check_hydrocarbon=check_hydrocarbon,
                 parameter_type=parameter_type,
                 raise_on_error=not continue_on_error,
+                extended=extended,
             )
             properties_dict_list.append(result)
             if result.get('error'):
@@ -503,7 +381,7 @@ class Calculator:
 
     def calculate_mols_mpi(self, smiles_file_path, properties_file_path='gp_3x_result_mpi.csv',
                            check_hydrocarbon=True, parameter_type='step_wise',
-                           n_jobs=1, batch_size='auto', verbose=True, continue_on_error=True):
+                           n_jobs=1, batch_size='auto', verbose=True, continue_on_error=True, *, extended=False):
         """
         Calculating properties of a batch of molecules with MPI acceleration.
         :param smiles_file_path: path of the file(.txt, .xlsx, .csv) in which saved SMILES.
@@ -537,6 +415,7 @@ class Calculator:
                 parameter_type=parameter_type,
                 check_hydrocarbon=check_hydrocarbon,
                 raise_on_error=not continue_on_error,
+                extended=extended,
             )
             for i in smiles_iterator
         ]

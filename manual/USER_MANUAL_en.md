@@ -132,9 +132,20 @@ Calculation options:
   - Enabled: combustion-related properties are calculated only for hydrocarbons.
   - Disabled: Groupy attempts to calculate those properties for non-hydrocarbons too, but the results may not be physically meaningful.
 
+- `Extended MG`: add logKow, enthalpy and entropy of vaporization at the boiling point, three Hansen components, the Hildebrand solubility parameter, acentric factor and autoignition temperature. Autoignition requires `Simultaneous`. Do not use an estimate as a safety limit.
+
+Extended mode also shows the boiling point standard error and 95% parameter confidence interval. Values require a simultaneous fit with all active coefficients covered by the published Table 7 covariance block. This is not an experimental prediction interval. Try `Cc1ccc2ccc3ccccc3c2c1` for Table 6.
+
+Missing coefficients or invalid model domains leave individual properties blank. Hover over `note` for details. Invalid inputs, disconnected components and unassigned atoms (`f_218`) return `?` and `error`. Starting with 3.1.0.dev0, liquid molar volume in records is in cm3/mol as labeled. Revalidate old models: the fingerprint order is unchanged, but some counts differ. See the [audit](GC_AUDIT.md).
+
 ### 3.5 Count Groups
 
 Click `Count Groups` to count group-contribution groups.
+
+`Fingerprint` defaults to `Current`. Select `Legacy (3.0.0)` only to reproduce
+old model inputs. Click `Count Groups` again after changing versions. Existing
+results retain their original export name, including `current` or `legacy`.
+`Calculate Properties` always uses current rules.
 
 Counting options:
 
@@ -202,6 +213,17 @@ Include zero-count groups:
 Groupy count --smiles C1CCCC1 --include-zero --output count_full.csv
 ```
 
+Export only the 424 features for a Groupy 3.0.0 model:
+
+```powershell
+Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+```
+
+Omit the version or use `current` for new work. In the GUI, check `Show zero groups`
+and uncheck `Include SMILES` for the same columns. Save the fingerprint, Groupy
+and RDKit versions alongside the model. The vector length alone cannot identify
+the rules used to train it.
+
 ### 4.3 Calculate Properties For One SMILES
 
 ```powershell
@@ -219,6 +241,7 @@ Select parameter type:
 ```powershell
 Groupy calculate --smiles C1CCCC1 --parameter-type step_wise
 Groupy calculate --smiles C1CCCC1 --parameter-type simultaneous
+Groupy calculate --smiles Cc1ccc2ccc3ccccc3c2c1 --parameter-type simultaneous --extended
 ```
 
 Disable hydrocarbon filtering:
@@ -283,7 +306,24 @@ groups = count_smiles("C1CCCC1")
 
 print(properties)
 print(groups)
+
+extended = calculate_smiles("CCO", parameter_type="simultaneous", extended=True)
+print(extended["logKow"], extended["note"])
 ```
+
+Get a fingerprint in fixed feature order:
+
+```python
+from groupy.gp_counter import Counter
+
+current = Counter().get_group_fingerprint("CC(=O)O", strict=True)
+legacy = Counter(fingerprint_version="legacy").get_group_fingerprint("CC(=O)O")
+```
+
+`count_smiles` and `count_many_smiles` also accept `fingerprint_version="legacy"`.
+Both counters support `strict=True` on `get_group_fingerprint` to reject invalid
+inputs and unassigned atoms. Legacy preserves historical matching errors as
+described in the [audit](GC_AUDIT.md).
 
 ### 5.2 Batch Calls
 

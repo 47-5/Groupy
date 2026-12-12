@@ -132,9 +132,17 @@ GUI 右侧会显示 SMILES 对应的 2D 结构图。
   - 勾选时，燃烧焓、热值、比冲等仅在烃类分子上计算。
   - 取消勾选时，会尝试对非烃类分子也计算这些性质，但结果可能没有物理意义。
 
+- `Extended MG`：勾选后额外显示辛醇/水分配系数对数、沸点下的汽化焓和汽化熵、Hansen 三分量、Hildebrand 溶解度参数、偏心因子和自燃温度。自燃温度仅支持 `Simultaneous`，不能作为实验或工艺安全限值。
+
+扩展模式还显示沸点参数标准误和 95% 置信区间。仅当 `Simultaneous` 且所需参数全部落在论文表 7 的协方差子矩阵内时才有数值。这不是实验测量范围。可用 `Cc1ccc2ccc3ccccc3c2c1` 复现论文表 6。
+
+缺参或超出公式定义域时，受影响的性质留空，悬停查看 `note`。无效输入、多个不相连的组分或未分配原子（`f_218`）会返回 `?` 和 `error`。自 3.1.0.dev0 起，结果中的液体摩尔体积按列名输出 cm³/mol。旧版指纹与模型迁移见[核对记录](GC_AUDIT.md)。
+
 ### 3.5 统计基团数量
 
 点击 `Count Groups` 统计基团数量。
+
+`Fingerprint` 默认为 `Current`，新任务使用此选项。仅在复现 Groupy 3.0.0 的旧模型输入时，选择 `Legacy (3.0.0)`。切换后需重新点击 `Count Groups`，已有结果不会改变。导出时默认文件名含实际使用的 `current` 或 `legacy`。此选择不影响 `Calculate Properties`，性质计算始终使用新版规则。
 
 统计选项：
 
@@ -202,6 +210,14 @@ Groupy count --smiles C1CCCC1 --output count.csv
 Groupy count --smiles C1CCCC1 --include-zero --output count_full.csv
 ```
 
+要为旧模型导出只包含 424 个特征的矩阵：
+
+```powershell
+Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+```
+
+新版可省略 `--fingerprint-version` 或指定 `current`。GUI 中勾选 `Show zero groups` 并取消 `Include SMILES` 可导出同样的列。请一并记录模型使用的规则版本、Groupy 和 RDKit 版本，不能只依据列数选择指纹。
+
 ### 4.3 计算单个 SMILES 的性质
 
 ```powershell
@@ -219,6 +235,7 @@ Groupy calculate --smiles C1CCCC1 --output calculate.csv
 ```powershell
 Groupy calculate --smiles C1CCCC1 --parameter-type step_wise
 Groupy calculate --smiles C1CCCC1 --parameter-type simultaneous
+Groupy calculate --smiles Cc1ccc2ccc3ccccc3c2c1 --parameter-type simultaneous --extended
 ```
 
 取消烃类检查：
@@ -283,7 +300,21 @@ groups = count_smiles("C1CCCC1")
 
 print(properties)
 print(groups)
+
+extended = calculate_smiles("CCO", parameter_type="simultaneous", extended=True)
+print(extended["logKow"], extended["note"])
 ```
+
+获取固定顺序的指纹列表：
+
+```python
+from groupy.gp_counter import Counter
+
+current = Counter().get_group_fingerprint("CC(=O)O", strict=True)
+legacy = Counter(fingerprint_version="legacy").get_group_fingerprint("CC(=O)O")
+```
+
+`count_smiles`、`count_many_smiles` 也接受 `fingerprint_version="legacy"`。两个版本均可对 `get_group_fingerprint` 使用 `strict=True` 拒绝无效输入和未分配原子。旧版保留旧计数行为，包括已知的匹配错误，详见[核对记录](GC_AUDIT.md)。
 
 ### 5.2 批量计算
 

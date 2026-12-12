@@ -42,6 +42,8 @@ For non-interactive use, one can run commands such as:
 
 `Groupy calculate --smiles C1CCCC1`
 
+`Groupy calculate --smiles Cc1ccc2ccc3ccccc3c2c1 --parameter-type simultaneous --extended`
+
 `Groupy convert --input molecule.xyz --from xyz --to mol2 --output molecule.mol2`
 
 To launch the desktop GUI after installing GUI support:
@@ -102,6 +104,24 @@ Current user manuals:
 The older background-oriented manual remains in `manual/Groupy_manual.md`. Generated API documentation can be found in the doc folder and should be kept separate from source documentation.
 
 
-# Known limitation
-when calculating properties of molecules, *simultaneous* type parameters may lead to some mistake results, so we set the 
-default parameter type is *stepwise*
+### MG model changes in 3.1.0.dev0
+
+Select **Extended MG** in the GUI, pass `--extended` on the CLI, or use
+`calculate_smiles("CCO", extended=True)` for nine additional property columns.
+Stepwise remains the default. Autoignition temperature requires simultaneous parameters.
+Only a subset of simultaneous boiling points has published covariance coverage.
+
+Migration: liquid molar volume in records is now in **cm3/mol** as labeled.
+Missing fitted coefficients produce blank properties with explanations in `note`.
+The 424 fingerprint positions are unchanged but some counts differ. **Current** is
+the default. To reproduce Groupy 3.0.0 model inputs, select **Legacy (3.0.0)**
+under **Fingerprint** before **Count Groups**, or use:
+
+```powershell
+Groupy count --input SMILES.txt --fingerprint-version legacy --include-zero --no-smiles --output counts_legacy.csv
+```
+
+Python: `Counter(fingerprint_version="legacy").get_group_fingerprint("CCO")`
+from `groupy.gp_counter`. The same keyword works with `count_smiles` and
+`count_many_smiles`. Property calculations always use current rules.
+Revalidate trained models before switching. See the [audit and migration notes](manual/GC_AUDIT.md).

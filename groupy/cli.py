@@ -40,6 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="txt, csv, or xlsx file containing SMILES values",
     )
     count_parser.add_argument(
+        "--fingerprint-version",
+        choices=("current", "legacy"),
+        default="current",
+        help="group rules (default: current; legacy reproduces Groupy 3.0.0 fingerprints)",
+    )
+    count_parser.add_argument(
         "--include-zero",
         action="store_true",
         help="include groups with zero counts in the output",
@@ -74,6 +80,11 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["step_wise", "simultaneous"],
         default="step_wise",
         help="group contribution parameter type",
+    )
+    calculate_parser.add_argument(
+        "--extended",
+        action="store_true",
+        help="include extended MG properties and available simultaneous Tb intervals",
     )
     calculate_parser.add_argument(
         "--no-check-hydrocarbon",
@@ -127,10 +138,11 @@ def _run_legacy_interactive() -> int:
 def _run_count(args: argparse.Namespace) -> int:
     from groupy.api import count_many_smiles, count_smiles, load_smiles_file, write_records_csv
 
-    if args.smiles:
+    if args.smiles is not None:
         records = [
             count_smiles(
                 args.smiles,
+                fingerprint_version=args.fingerprint_version,
                 include_zero=args.include_zero,
                 include_smiles=not args.no_smiles,
             )
@@ -138,6 +150,7 @@ def _run_count(args: argparse.Namespace) -> int:
     else:
         records = count_many_smiles(
             load_smiles_file(args.input),
+            fingerprint_version=args.fingerprint_version,
             include_zero=args.include_zero,
             include_smiles=not args.no_smiles,
         )
@@ -145,7 +158,7 @@ def _run_count(args: argparse.Namespace) -> int:
     if args.output:
         write_records_csv(records, args.output)
     else:
-        print(_format_json_output(records, single=bool(args.smiles)))
+        print(_format_json_output(records, single=args.smiles is not None))
 
     return 0
 
@@ -154,12 +167,13 @@ def _run_calculate(args: argparse.Namespace) -> int:
     from groupy.api import calculate_many_smiles, calculate_smiles, load_smiles_file, write_records_csv
 
     check_hydrocarbon = not args.no_check_hydrocarbon
-    if args.smiles:
+    if args.smiles is not None:
         records = [
             calculate_smiles(
                 args.smiles,
                 check_hydrocarbon=check_hydrocarbon,
                 parameter_type=args.parameter_type,
+                extended=args.extended,
             )
         ]
     else:
@@ -167,12 +181,13 @@ def _run_calculate(args: argparse.Namespace) -> int:
             load_smiles_file(args.input),
             check_hydrocarbon=check_hydrocarbon,
             parameter_type=args.parameter_type,
+            extended=args.extended,
         )
 
     if args.output:
         write_records_csv(records, args.output)
     else:
-        print(_format_json_output(records, single=bool(args.smiles)))
+        print(_format_json_output(records, single=args.smiles is not None))
 
     return 0
 
