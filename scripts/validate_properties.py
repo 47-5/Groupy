@@ -17,9 +17,11 @@ PROPERTIES = {*_BASE_COLUMNS.values(), *EXTENDED_COLUMNS.values(), "density/(g/c
 
 def read_measurements(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
+        reader = csv.DictReader(stream, strict=True)
         if not set(FIELDS).issubset(reader.fieldnames or ()):
             raise ValueError(f"Required CSV columns: {', '.join(FIELDS)}")
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("Duplicate CSV column name.")
         rows = []
         for record in reader:
             row = {field: (record[field] or "").strip() for field in FIELDS}
@@ -39,8 +41,9 @@ def read_measurements(path):
     return rows
 
 
-def metrics(rows):
-    pairs = [(r["value"], r["prediction"]) for r in rows if r["prediction"] is not None]
+def metrics(rows, *, paired=False):
+    pairs = [(r["value"], r["prediction"]) for r in rows
+             if r["prediction"] is not None and (not paired or r["paired"])]
     n = len(pairs)
     result = {"total": len(rows), "predicted": n, "coverage": n / len(rows),
               "mae": None, "rmse": None, "r2": None}
@@ -50,7 +53,7 @@ def metrics(rows):
         ss_err = fsum((y - p) ** 2 for y, p in pairs)
         result["mae"] = fsum(abs(y - p) for y, p in pairs) / n
         result["rmse"] = sqrt(ss_err / n)
-        if n > 1 and ss_total:
+        if ss_total and any(y != pairs[0][0] for y, _ in pairs):
             result["r2"] = 1 - ss_err / ss_total
     return result
 
@@ -58,25 +61,35 @@ def metrics(rows):
 def evaluate(measurements):
     # Reuse predictions across properties but weight each supplied measurement once.
     inputs = list(dict.fromkeys(row["smiles"] for row in measurements))
-    details, summary = [], []
+    details = []
+    groups = defaultdict(list)
+    missing = set()
     for model in ("mg-stepwise", "mg-simultaneous"):
         predictions = predict_many_smiles(inputs, model=model, extended=True)
         lookup = dict(zip(inputs, predictions, strict=True))
-        groups = defaultdict(list)
         for i, row in enumerate(measurements):
             result = lookup[row["smiles"]]
             key = row["property"]
             value = result[key] if "error" not in result else None
             detail = dict(row, measurement_id=i, model_id=model, model_version=result["model_version"],
-                          fingerprint_version=result["fingerprint_version"], prediction=value)
+                          fingerprint_version=result["fingerprint_version"], prediction=value,
+                          residual=None if value is None else value - row["value"])
             if value is None:
+                missing.add(i)
                 detail["reason"] = result.get("error") or result["note"]
             details.append(detail)
             for category in (None, row["category"]):
-                groups[key, category].append(detail)
-        for (key, category), rows in groups.items():
-            summary.append(dict(model_id=model, property=key, category=category, **metrics(rows)))
-    return {"summary": summary, "details": details}
+                groups[model, key, category].append(detail)
+
+    # Restrict by measurement, not by SMILES: coverage can differ across properties.
+    for detail in details:
+        detail["paired"] = detail["measurement_id"] not in missing
+    summary, paired = [], []
+    for (model, key, category), rows in groups.items():
+        labels = dict(model_id=model, property=key, category=category)
+        summary.append({**labels, **metrics(rows)})
+        paired.append({**labels, **metrics(rows, paired=True)})
+    return {"summary": summary, "paired_summary": paired, "details": details}
 
 
 def main():

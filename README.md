@@ -142,3 +142,14 @@ Python: `Counter(fingerprint_version="legacy").get_group_fingerprint("CCO")`
 from `groupy.gp_counter`. The same keyword works with `count_smiles` and
 `count_many_smiles`. Built-in MG predictions always use current rules.
 Revalidate trained models before switching. See the [audit and migration notes](manual/GC_AUDIT.md).
+
+### Compare Both MG Fits
+
+From a source checkout, replay the [fusion measurements](manual/validation/README.md):
+
+```powershell
+python -m scripts.validate_properties manual/validation/fusion.csv --output fusion-validation.json
+```
+
+The report includes coverage, residuals and a comparison on matching observations.
+This small literature sample has not been checked for overlap with the original fitting data.

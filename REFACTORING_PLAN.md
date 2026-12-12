@@ -312,14 +312,16 @@ These checks establish reproducibility, not independent chemical accuracy.
 - [x] Add progress, cooperative cancellation and safe shutdown for running jobs.
 - [x] Show large batches lazily, export errors and highlight accepted group matches.
 
-The development and Qt packaging environments together covered 110 tests.
+The development and Qt packaging environments together covered 112 tests after the Phase 16 additions.
 The offscreen Qt tests exercise sorting, selection, error export, cancellation
 and close during a job. These do not replace the packaged Windows smoke test.
 
 ## Phase 16: Experimental Validation
 
 - [x] Add a [local evaluator](scripts/validate_properties.py) with error metrics and coverage by property, chemistry and parameter set. See the [input contract](manual/GC_AUDIT.md#6-用独立实验值核验).
-- [ ] Review independent measurements, units and data provenance, and check overlap with training sets before reporting accuracy.
+- [x] Compare both MG fits on the same measurements and report signed residuals, matched coverage and per-category metrics.
+- [x] Review sources and units for [23 pure compounds and 46 fusion measurements](manual/validation/README.md). This is an external cross-check, not a held-out accuracy estimate.
+- [ ] Check original regression-set overlap before reporting independent test accuracy. Extend coverage beyond fusion properties and long-chain compounds.
 
 ## Later Milestones
 
@@ -334,8 +336,9 @@ and close during a job. These do not replace the packaged Windows smoke test.
 
 ## Near-Term Next Step
 
-Next, collect independent property measurements and validate a fingerprint model
-against its original training-time pipeline and reference values. Keep Phase 10 scientific checks open before a stable release.
+Next, verify training overlap and expand the property comparison to more chemical
+families, then validate a fingerprint model against its original training-time
+pipeline and reference values. Keep Phase 10 scientific checks open before a stable release.
 Optional Phase 9 packaging optimization can follow:
 
 1. Preserve the clean OpenBLAS packaging environment as the release build path.

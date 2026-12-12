@@ -1,0 +1,47 @@
+smiles,property,value,source,category
+CCCCCCCCCCCCCC,Tm/K,278.8,10.3390/molecules30061300 Table 1 C14,n-alkane
+CCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),45.6,10.3390/molecules30061300 Table 1 C14,n-alkane
+CCCCCCCCCCCCCCC,Tm/K,283.0,10.3390/molecules30061300 Table 1 C15,n-alkane
+CCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),34.5,10.3390/molecules30061300 Table 1 C15,n-alkane
+CCCCCCCCCCCCCCCC,Tm/K,291.1,10.3390/molecules30061300 Table 1 C16,n-alkane
+CCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),53.0,10.3390/molecules30061300 Table 1 C16,n-alkane
+CCCCCCCCCCCCCCCCC,Tm/K,294.9,10.3390/molecules30061300 Table 1 C17,n-alkane
+CCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),40.0,10.3390/molecules30061300 Table 1 C17,n-alkane
+CCCCCCCCCCCCCCCCCC,Tm/K,301.2,10.3390/molecules30061300 Table 1 C18,n-alkane
+CCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),61.5,10.3390/molecules30061300 Table 1 C18,n-alkane
+CCCCCCCCCCCCCCCCCCC,Tm/K,304.9,10.3390/molecules30061300 Table 1 C19,n-alkane
+CCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),45.4,10.3390/molecules30061300 Table 1 C19,n-alkane
+CCCCCCCCCCCCCCCCCCCC,Tm/K,309.5,10.3390/molecules30061300 Table 1 C20,n-alkane
+CCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),69.7,10.3390/molecules30061300 Table 1 C20,n-alkane
+CCCCCCCCCCCCCCCCCCCCC,Tm/K,313.1,10.3390/molecules30061300 Table 1 C21,n-alkane
+CCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),47.1,10.3390/molecules30061300 Table 1 C21,n-alkane
+CCCCCCCCCCCCCCCCCCCCCC,Tm/K,316.8,10.3390/molecules30061300 Table 1 C22,n-alkane
+CCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),48.5,10.3390/molecules30061300 Table 1 C22,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCC,Tm/K,320.6,10.3390/molecules30061300 Table 1 C23,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),53.3,10.3390/molecules30061300 Table 1 C23,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,323.7,10.3390/molecules30061300 Table 1 C24,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),54.1,10.3390/molecules30061300 Table 1 C24,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,326.7,10.3390/molecules30061300 Table 1 C25,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),58.7,10.3390/molecules30061300 Table 1 C25,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,329.1,10.3390/molecules30061300 Table 1 C26,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),59.7,10.3390/molecules30061300 Table 1 C26,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,331.9,10.3390/molecules30061300 Table 1 C27,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),62.1,10.3390/molecules30061300 Table 1 C27,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,334.3,10.3390/molecules30061300 Table 1 C28,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),65.0,10.3390/molecules30061300 Table 1 C28,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,336.5,10.3390/molecules30061300 Table 1 C29,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),67.7,10.3390/molecules30061300 Table 1 C29,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC,Tm/K,338.5,10.3390/molecules30061300 Table 1 C30,n-alkane
+CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC,delta_Hfus/(KJ/mol),71.2,10.3390/molecules30061300 Table 1 C30,n-alkane
+CCCCCCCCCC(=O)O,Tm/K,303.41,10.3390/ma14164707 Table 4 CA,fatty-acid
+CCCCCCCCCC(=O)O,delta_Hfus/(KJ/mol),28.936,10.3390/ma14164707 Table 4 CA,fatty-acid
+CCCCCCCCCCCCCC(=O)O,Tm/K,326.98,10.3390/ma14164707 Table 4 MA,fatty-acid
+CCCCCCCCCCCCCC(=O)O,delta_Hfus/(KJ/mol),44.634,10.3390/ma14164707 Table 4 MA,fatty-acid
+CCCCCCCCCCCCCCCC(=O)O,Tm/K,335.35,10.3390/ma14164707 Table 4 PA,fatty-acid
+CCCCCCCCCCCCCCCC(=O)O,delta_Hfus/(KJ/mol),54.325,10.3390/ma14164707 Table 4 PA,fatty-acid
+CC(C)(C)CO,Tm/K,328.9,10.3390/molecules27196210 Table 2 neopentyl alcohol,plastic-crystal
+CC(C)(C)CO,delta_Hfus/(KJ/mol),4.01,10.3390/molecules27196210 Table 2 neopentyl alcohol,plastic-crystal
+CC(C)(C)C(=O)O,Tm/K,308.7,10.3390/molecules27196210 Table 2 pivalic acid,plastic-crystal
+CC(C)(C)C(=O)O,delta_Hfus/(KJ/mol),2.15,10.3390/molecules27196210 Table 2 pivalic acid,plastic-crystal
+CC(C)(CO)CO,Tm/K,401.2,10.3390/molecules27196210 Table 2 neopentyl glycol,plastic-crystal
+CC(C)(CO)CO,delta_Hfus/(KJ/mol),4.16,10.3390/molecules27196210 Table 2 neopentyl glycol,plastic-crystal
