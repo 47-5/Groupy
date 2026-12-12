@@ -114,3 +114,5 @@ python -m scripts.validate_properties measurements.csv --output validation.json
 `paired_summary` 只用两套模型对同一条测量都能给出结果的记录计算误差，覆盖率仍以全部测量行为分母。`details` 的 `paired` 标识是否进入共同样本，`residual` 为预测值减实测值，无法预测时为空。同一分子的某项性质缺参不影响其他性质的共同样本资格。
 
 脚本不核验数据来源、测量条件或与训练集的重叠。参见[23 种纯物质的熔点和熔化焓核对](validation/README.md)，包含可运行的示例 CSV、文献表号、数据转换及两套参数的结果。它是外部文献对照，未确认与历史拟合样本独立。
+
+[CritProp 对照](validation/CRITPROP.md) 扩展到正常沸点、临界温度、临界压力和正常沸点汽化焓。可选参数 `--paired-csv paired.csv` 会另存共同样本汇总表，空类别对应全部类别，未定义的误差指标留空。CSV 和 JSON 必须是不同的新文件。

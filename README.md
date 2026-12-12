@@ -153,3 +153,9 @@ python -m scripts.validate_properties manual/validation/fusion.csv --output fusi
 
 The report includes coverage, residuals and a comparison on matching observations.
 This small literature sample has not been checked for overlap with the original fitting data.
+
+The [CritProp comparison](manual/validation/CRITPROP.md) covers normal boiling
+points, critical temperatures and pressures, and vaporization enthalpies at
+the boiling point for 5,344 molecules. See the [matched metrics by chemical
+family](manual/validation/critprop-paired.csv) or use `--paired-csv` to export
+the same breakdown for your own reference values.

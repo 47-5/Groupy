@@ -92,16 +92,37 @@ def evaluate(measurements):
     return {"summary": summary, "paired_summary": paired, "details": details}
 
 
-def main():
+def write_paired_csv(rows, path):
+    """Export common-sample metrics; an empty category denotes the whole property."""
+    fields = ("model_id", "property", "category", "total", "predicted", "coverage", "mae", "rmse", "r2")
+    with path.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: format(value, ".6f") if isinstance(value, float) else value
+                             for key, value in row.items()})
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="CSV with smiles,property,value,source,category")
     parser.add_argument("--output", type=Path, required=True, help="New JSON report")
-    args = parser.parse_args()
+    parser.add_argument("--paired-csv", type=Path, help="Optional new CSV of matched-sample metrics")
+    args = parser.parse_args(argv)
     try:
+        if args.paired_csv is not None:
+            if args.output.resolve() == args.paired_csv.resolve():
+                parser.error("JSON and CSV reports require different paths.")
+            if args.paired_csv.exists() or not args.paired_csv.parent.is_dir():
+                parser.error(f"Expected a new CSV file in an existing directory: {args.paired_csv}")
+        if args.output.exists() or not args.output.parent.is_dir():
+            parser.error(f"Expected a new JSON file in an existing directory: {args.output}")
         report = evaluate(read_measurements(args.input))
         data = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(data + "\n")
+        if args.paired_csv is not None:
+            write_paired_csv(report["paired_summary"], args.paired_csv)
     except (ValueError, OSError, csv.Error) as exc:
         parser.error(str(exc))
 
